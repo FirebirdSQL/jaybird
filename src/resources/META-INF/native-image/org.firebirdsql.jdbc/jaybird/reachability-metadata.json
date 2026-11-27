@@ -7,10 +7,10 @@
       "bundle": "org.firebirdsql.gds.ng.tz.firebird_time_zone_mapping"
     },
     {
-      "bundle": "jaybird_error_msg"
+      "glob": "org/firebirdsql/jaybird_error_msg.properties"
     },
     {
-      "bundle": "jaybird_error_sqlstates"
+      "glob": "org/firebirdsql/jaybird_error_sqlstates.properties"
     },
     {
       "glob": "org/firebirdsql/firebird_*_error_msg.properties"
