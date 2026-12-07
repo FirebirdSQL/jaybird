@@ -78,6 +78,7 @@ public final class JnaService extends AbstractFbService<JnaServiceConnection> im
     @Override
     public byte[] getServiceInfo(@Nullable ServiceParameterBuffer serviceParameterBuffer,
             ServiceRequestBuffer serviceRequestBuffer, int maxBufferLength) throws SQLException {
+        maxBufferLength = maxBufferLength & 0xFFFF;
         try {
             byte[] serviceParameterBufferBytes = serviceParameterBuffer != null ? serviceParameterBuffer.toBytes()
                             : ByteArrayHelper.emptyByteArray();
@@ -85,9 +86,9 @@ public final class JnaService extends AbstractFbService<JnaServiceConnection> im
             var responseBuffer = ByteBuffer.allocateDirect(maxBufferLength);
             try (LockCloseable ignored = withLock()) {
                 clientLibrary.isc_service_query(statusVector, handle, new IntByReference(0),
-                        (short) serviceParameterBufferBytes.length, serviceParameterBufferBytes,
-                        (short) serviceRequestBufferBytes.length, serviceRequestBufferBytes,
-                        (short) maxBufferLength, responseBuffer);
+                        serviceParameterBufferBytes.length & 0xFFFF, serviceParameterBufferBytes,
+                        serviceRequestBufferBytes.length & 0xFFFF, serviceRequestBufferBytes,
+                        maxBufferLength, responseBuffer);
                 processStatusVector();
             }
             byte[] responseArray = new byte[maxBufferLength];
@@ -104,7 +105,7 @@ public final class JnaService extends AbstractFbService<JnaServiceConnection> im
         byte[] serviceRequestBufferBytes = serviceRequestBuffer.toBytes();
         try (LockCloseable ignored = withLock()) {
             clientLibrary.isc_service_start(statusVector, handle, new IntByReference(0),
-                    (short) serviceRequestBufferBytes.length, serviceRequestBufferBytes);
+                    serviceRequestBufferBytes.length & 0xFFFF, serviceRequestBufferBytes);
             processStatusVector();
         } catch (SQLException e) {
             exceptionListenerDispatcher.errorOccurred(e);
@@ -131,8 +132,8 @@ public final class JnaService extends AbstractFbService<JnaServiceConnection> im
         try {
             byte[] spbArray = PARAMETER_CONVERTER.toServiceParameterBuffer(connection).toBytesWithType();
             byte[] serviceName = getEncoding().encodeToCharset(connection.getAttachUrl());
-            clientLibrary.isc_service_attach(statusVector, (short) serviceName.length, serviceName, handle,
-                    (short) spbArray.length, spbArray);
+            clientLibrary.isc_service_attach(statusVector, serviceName.length & 0xFFFF, serviceName, handle,
+                    spbArray.length & 0xFFFF, spbArray);
             if (handle.getValue() != 0) {
                 cleanable = Cleaners.getJbCleaner().register(this, new CleanupAction(handle, clientLibrary));
             }

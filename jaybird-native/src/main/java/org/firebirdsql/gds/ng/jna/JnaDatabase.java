@@ -39,7 +39,10 @@ public class JnaDatabase extends AbstractFbDatabase<JnaDatabaseConnection>
 
     private static final ParameterConverter<JnaDatabaseConnection, ?> PARAMETER_CONVERTER = new JnaParameterConverter();
     public static final int STATUS_VECTOR_SIZE = 20;
-    public static final int MAX_STATEMENT_LENGTH = 64 * 1024;
+    /**
+     * Maximum statement length for Firebird 2.5 and older or when using fbclient of Firebird 2.5 and older.
+     */
+    public static final int MAX_STATEMENT_LENGTH = 64 * 1024 - 1;
 
     private final FbClientLibrary clientLibrary;
     protected final IntByReference handle = new IntByReference(0);
@@ -237,7 +240,7 @@ public class JnaDatabase extends AbstractFbDatabase<JnaDatabaseConnection>
             byte[] statementArray = getEncoding().encodeToCharset(statementText);
             try (LockCloseable ignored = withLock()) {
                 clientLibrary.isc_dsql_execute_immediate(statusVector, handle, transactionHandle,
-                        (short) statementArray.length, statementArray, getConnectionDialect(), null);
+                        statementArray.length & 0xFFFF, statementArray, getConnectionDialect(), null);
                 processStatusVector();
 
                 var transaction = new JnaTransaction(this, transactionHandle, TransactionState.ACTIVE);
@@ -343,7 +346,7 @@ public class JnaDatabase extends AbstractFbDatabase<JnaDatabaseConnection>
             try (LockCloseable ignored = withLock()) {
                 clientLibrary.isc_dsql_execute_immediate(statusVector, handle,
                         transaction != null ? ((JnaTransaction) transaction).getJnaHandle() : new IntByReference(),
-                        (short) statementArray.length, statementArray, getConnectionDialect(), null);
+                        statementArray.length & 0xFFFF, statementArray, getConnectionDialect(), null);
                 processStatusVector();
 
                 if (!isAttached()) {

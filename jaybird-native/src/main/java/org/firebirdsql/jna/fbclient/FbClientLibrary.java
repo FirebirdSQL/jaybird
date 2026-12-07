@@ -245,7 +245,7 @@ public interface FbClientLibrary extends com.sun.jna.Library {
 	 * <i>native declaration : C:\Program Files\Firebird\Firebird_2_5\include\ibase.h:592</i>
 	 */
 	ISC_STATUS isc_dsql_execute_immediate(ISC_STATUS[] statusVector, IntByReference dbHandle, IntByReference trHandle,
-            short length, byte[] statement, short dialect, XSQLDA xsqlda);
+            int length, byte[] statement, short dialect, XSQLDA xsqlda);
 	/**
 	 * Original signature : <code>ISC_STATUS isc_dsql_fetch(ISC_STATUS*, isc_stmt_handle*, unsigned short, const XSQLDA*)</code><br>
 	 * <i>native declaration : C:\Program Files\Firebird\Firebird_2_5\include\ibase.h:600</i>
@@ -261,7 +261,7 @@ public interface FbClientLibrary extends com.sun.jna.Library {
 	 * <i>native declaration : C:\Program Files\Firebird\Firebird_2_5\include\ibase.h:616</i>
 	 */
 	ISC_STATUS isc_dsql_prepare(ISC_STATUS[] statusVector, IntByReference trHandle,
-            IntByReference stmtHandle, short length, byte[] statement, short dialect, XSQLDA xsqlda);
+            IntByReference stmtHandle, int length, byte[] statement, short dialect, XSQLDA xsqlda);
 	/**
 	 * Original signature : <code>ISC_STATUS isc_dsql_set_cursor_name(ISC_STATUS*, isc_stmt_handle*, const ISC_SCHAR*, unsigned short)</code><br>
 	 * <i>native declaration : C:\Program Files\Firebird\Firebird_2_5\include\ibase.h:624</i>
@@ -272,8 +272,8 @@ public interface FbClientLibrary extends com.sun.jna.Library {
 	 * Original signature : <code>ISC_STATUS isc_dsql_sql_info(ISC_STATUS*, isc_stmt_handle*, short, const ISC_SCHAR*, short, ISC_SCHAR*)</code><br>
 	 * <i>native declaration : C:\Program Files\Firebird\Firebird_2_5\include\ibase.h:629</i>
 	 */
-	ISC_STATUS isc_dsql_sql_info(ISC_STATUS[] statusVector, IntByReference stmtHandle, short itemListBufferLength,
-            byte[] itemListBuffer, short responseBufferLength, ByteBuffer responseBuffer);
+	ISC_STATUS isc_dsql_sql_info(ISC_STATUS[] statusVector, IntByReference stmtHandle, int itemListBufferLength,
+            byte[] itemListBuffer, int responseBufferLength, ByteBuffer responseBuffer);
 	/**
 	 * Original signature : <code>ISC_STATUS ISC_EXPORT fb_dsql_set_timeout(ISC_STATUS*, isc_stmt_handle*, ISC_ULONG)</code><br>
 	 * <i>native declaration : D:\DevSoft\FB_tests\Firebird-4.0.0.1691-0_x64\include\ibase.h:629</i>
@@ -343,7 +343,7 @@ public interface FbClientLibrary extends com.sun.jna.Library {
 	 * <i>native declaration : C:\Program Files\Firebird\Firebird_2_5\include\ibase.h:680</i>
 	 */
 	ISC_STATUS isc_get_segment(ISC_STATUS[] statusVector, IntByReference blobHandle, ShortByReference actualSegLength,
-            short segBufferLength, ByteBuffer segBuffer);
+            int segBufferLength, ByteBuffer segBuffer);
 	/**
 	 * Original signature : <code>ISC_STATUS isc_get_slice(ISC_STATUS*, isc_db_handle*, isc_tr_handle*, ISC_QUAD*, short, const ISC_SCHAR*, short, const ISC_LONG*, ISC_LONG, void*, ISC_LONG*)</code><br>
 	 * <i>native declaration : C:\Program Files\Firebird\Firebird_2_5\include\ibase.h:686</i>
@@ -391,7 +391,7 @@ public interface FbClientLibrary extends com.sun.jna.Library {
 	 * Original signature : <code>ISC_STATUS isc_put_segment(ISC_STATUS*, isc_blob_handle*, unsigned short, const ISC_SCHAR*)</code><br>
 	 * <i>native declaration : C:\Program Files\Firebird\Firebird_2_5\include\ibase.h:731</i>
 	 */
-	ISC_STATUS isc_put_segment(ISC_STATUS[] statusVector, IntByReference blobHandle, short segBufferLength,
+	ISC_STATUS isc_put_segment(ISC_STATUS[] statusVector, IntByReference blobHandle, int segBufferLength,
             byte[] segBuffer);
 	/**
 	 * Original signature : <code>ISC_STATUS isc_put_slice(ISC_STATUS*, isc_db_handle*, isc_tr_handle*, ISC_QUAD*, short, const ISC_SCHAR*, short, const ISC_LONG*, ISC_LONG, void*)</code><br>
@@ -688,8 +688,8 @@ public interface FbClientLibrary extends com.sun.jna.Library {
 	 * Original signature : <code>ISC_STATUS isc_service_attach(ISC_STATUS*, unsigned short, const ISC_SCHAR*, isc_svc_handle*, unsigned short, const ISC_SCHAR*)</code><br>
 	 * <i>native declaration : C:\Program Files\Firebird\Firebird_2_5\include\ibase.h:1259</i>
 	 */
-	ISC_STATUS isc_service_attach(ISC_STATUS[] statusVector, short serviceLength, byte[] service,
-            IntByReference svcHandle, short spbLength, byte[] spb);
+	ISC_STATUS isc_service_attach(ISC_STATUS[] statusVector, int serviceLength, byte[] service,
+            IntByReference svcHandle, int spbLength, byte[] spb);
 	/**
 	 * Original signature : <code>ISC_STATUS isc_service_detach(ISC_STATUS*, isc_svc_handle*)</code><br>
 	 * <i>native declaration : C:\Program Files\Firebird\Firebird_2_5\include\ibase.h:1266</i>
@@ -700,14 +700,14 @@ public interface FbClientLibrary extends com.sun.jna.Library {
 	 * <i>native declaration : C:\Program Files\Firebird\Firebird_2_5\include\ibase.h:1269</i>
 	 */
 	ISC_STATUS isc_service_query(ISC_STATUS[] statusVector, IntByReference svcHandle, IntByReference reserved,
-            short sendSpbLength, byte[] sendSpb, short requestSpbLength, byte[] requestSpb, short bufferLength,
+            int sendSpbLength, byte[] sendSpb, int requestSpbLength, byte[] requestSpb, int bufferLength,
             ByteBuffer buffer);
 	/**
 	 * Original signature : <code>ISC_STATUS isc_service_start(ISC_STATUS*, isc_svc_handle*, isc_resv_handle*, unsigned short, const ISC_SCHAR*)</code><br>
 	 * <i>native declaration : C:\Program Files\Firebird\Firebird_2_5\include\ibase.h:1279</i>
 	 */
 	ISC_STATUS isc_service_start(ISC_STATUS[] statusVector, IntByReference svcHandle, IntByReference reserved,
-            short spbLength, byte[] spb);
+            int spbLength, byte[] spb);
 	/**
 	 * Original signature : <code>int fb_shutdown(unsigned int, const int)</code><br>
 	 * <i>native declaration : C:\Program Files\Firebird\Firebird_2_5\include\ibase.h:1289</i>

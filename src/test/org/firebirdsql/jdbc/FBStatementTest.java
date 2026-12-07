@@ -3,12 +3,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 package org.firebirdsql.jdbc;
 
-import java.sql.*;
-import java.util.Arrays;
-import java.util.Map;
-import java.util.Properties;
-import java.util.stream.Stream;
-
 import org.firebirdsql.common.extension.UsesDatabaseExtension;
 import org.firebirdsql.gds.JaybirdErrorCodes;
 import org.firebirdsql.gds.ng.FbStatement;
@@ -24,13 +18,19 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import static org.firebirdsql.common.DdlHelper.*;
+import java.sql.*;
+import java.util.*;
+import java.util.stream.Stream;
+
+import static org.firebirdsql.common.DdlHelper.executeCreateTable;
+import static org.firebirdsql.common.DdlHelper.executeDDL;
 import static org.firebirdsql.common.FBTestProperties.GDS_TYPE;
 import static org.firebirdsql.common.FBTestProperties.getConnectionViaDriverManager;
 import static org.firebirdsql.common.FBTestProperties.getDefaultPropertiesForConnection;
 import static org.firebirdsql.common.FBTestProperties.getDefaultSupportInfo;
 import static org.firebirdsql.common.FBTestProperties.getUrl;
 import static org.firebirdsql.common.assertions.ResultSetAssertions.assertNextRow;
+import static org.firebirdsql.common.assertions.ResultSetAssertions.assertNoNextRow;
 import static org.firebirdsql.common.assertions.ResultSetAssertions.assertResultSetClosed;
 import static org.firebirdsql.common.assertions.ResultSetAssertions.assertResultSetOpen;
 import static org.firebirdsql.common.assertions.ResultSetAssertions.assertRowEquals;
@@ -1007,8 +1007,8 @@ class FBStatementTest {
      */
     @Test
     void statementTextLongerThan64KB() throws Exception {
-        assumeTrue(getDefaultSupportInfo().supportsStatementTextLongerThan64K(), "requires long statement text support");
-        // For some reason the native implementation can't handle exactly 32KB values, but it can handle 32KB - 1 (this may be version dependent)
+        assumeTrue(getDefaultSupportInfo().supportsStatementTextLongerThan64K(),
+                "requires long statement text support");
         String text32kb = "X".repeat(32 * 1024 - 1);
 
         try (Statement stmt = con.createStatement()) {
@@ -1016,10 +1016,28 @@ class FBStatementTest {
                     "select '" + text32kb + "' val from rdb$database "
                     + "union all "
                     + "select '" + text32kb + "' from rdb$database");
-            assertTrue(rs.next(), "expected row");
+            assertNextRow(rs);
             assertEquals(text32kb, rs.getString(1));
-            assertTrue(rs.next(), "expected row");
+            assertNextRow(rs);
             assertEquals(text32kb, rs.getString(1));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = { 64 * 1024 - 2, 64 * 1024 - 1, 64 * 1024, 64 * 1024 + 1})
+    void statementTextLengthBoundary(int length) throws Exception {
+        if (length > 64 * 1024 - 1) {
+            assumeTrue(getDefaultSupportInfo().supportsStatementTextLongerThan64K(),
+                    "requires long statement text support");
+        }
+        final String templateStatement = "select 'found row' from /*%s*/ RDB$DATABASE";
+        String statement = templateStatement.formatted("X".repeat(length - templateStatement.length() + 2));
+
+        try (var stmt = con.createStatement();
+             var rs = stmt.executeQuery(statement)) {
+            assertNextRow(rs);
+            assertEquals("found row", rs.getString(1));
+            assertNoNextRow(rs);
         }
     }
 

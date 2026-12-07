@@ -177,10 +177,9 @@ public class JnaBlob extends AbstractFbBlob implements FbBlob, DatabaseListener 
     }
 
     private ByteBuffer getSegment0(int sizeRequested, ShortByReference actualLength) throws SQLException {
-        sizeRequested = Math.min(sizeRequested, getMaximumSegmentSize());
+        sizeRequested = Math.min(sizeRequested, getMaximumSegmentSize()) & 0xFFFF;
         ByteBuffer responseBuffer = getByteBuffer(sizeRequested);
-        clientLibrary.isc_get_segment(statusVector, getJnaHandle(), actualLength, (short) sizeRequested,
-                responseBuffer);
+        clientLibrary.isc_get_segment(statusVector, getJnaHandle(), actualLength, sizeRequested, responseBuffer);
         int status = statusVector[1].intValue();
         // status 0 means: more to come, isc_segment means: buffer was too small, rest will be returned on next call
         if (status == ISCConstants.isc_segstr_eof) {
@@ -243,7 +242,7 @@ public class JnaBlob extends AbstractFbBlob implements FbBlob, DatabaseListener 
             if (off == 0) {
                 // no additional buffer allocation needed, so we can send with max segment size
                 count = Math.min(len, getMaximumSegmentSize());
-                clientLibrary.isc_put_segment(statusVector, getJnaHandle(), (short) count, b);
+                clientLibrary.isc_put_segment(statusVector, getJnaHandle(), count & 0xFFFF, b);
                 processStatusVector();
                 if (count == len) {
                     // put complete
@@ -256,7 +255,7 @@ public class JnaBlob extends AbstractFbBlob implements FbBlob, DatabaseListener 
             while (count < len) {
                 int segmentLength = Math.min(len - count, segmentBuffer.length);
                 System.arraycopy(b, off + count, segmentBuffer, 0, segmentLength);
-                clientLibrary.isc_put_segment(statusVector, getJnaHandle(), (short) segmentLength, segmentBuffer);
+                clientLibrary.isc_put_segment(statusVector, getJnaHandle(), segmentLength & 0xFFFF, segmentBuffer);
                 processStatusVector();
                 count += segmentLength;
             }
