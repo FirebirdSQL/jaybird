@@ -45,6 +45,7 @@ The following was fixed or changed since Jaybird 6.0.7:
 We only listed resources required by Jaybird, and did not extensively test for Graal compatibility.
 It's possible additional configuration or changes are needed.
 Pull requests or issues identifying further changes needed are always welcome.
+* Fixed: Writing blobs on macOS with native or embedded may fail or crash if segment is larger than 32767 (issue:[970])
 
 === Jaybird 6.0.7
 
