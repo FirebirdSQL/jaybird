@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 package org.firebirdsql.jdbc;
 
+import org.firebirdsql.common.ClasspathHelper;
 import org.firebirdsql.common.ConfigHelper;
 import org.firebirdsql.common.FBTestProperties;
 import org.firebirdsql.common.extension.DatabaseUserExtension;
@@ -664,8 +665,13 @@ class FBConnectionTest {
         assumeThat("Test doesn't work with embedded", GDS_TYPE, not(isEmbeddedType()));
         assumeTrue(getDefaultSupportInfo().supportsWireEncryption(),
                 "Test for Firebird versions with wire encryption support");
-        assumeTrue(getDefaultSupportInfo().isVersionEqualOrAbove(4, 0), "Requires fb_info_wire_crypt support");
+        assumeTrue(getDefaultSupportInfo().isVersionEqualOrAbove(4), "Requires fb_info_wire_crypt support");
         String expectedCryptPlugin = getDefaultSupportInfo().supportsWireCryptChaCha64() ? "ChaCha64" : "ChaCha";
+        if (isOtherNativeType().matches(GDS_TYPE) && System.getProperty("jna.library.path") == null
+                && ClasspathHelper.hasJaybirdFbClientJar()) {
+            // Assume we're loading the fbclient from org.firebirdsql.jdbc:fbclient, which doesn't have ChaCha/ChaCha64
+            expectedCryptPlugin = "Arc4";
+        }
 
         Properties props = getDefaultPropertiesForConnection();
         props.setProperty("wireCrypt", "REQUIRED");

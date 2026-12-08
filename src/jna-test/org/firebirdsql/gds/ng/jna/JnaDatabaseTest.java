@@ -1,9 +1,10 @@
-// SPDX-FileCopyrightText: Copyright 2014-2025 Mark Rotteveel
+// SPDX-FileCopyrightText: Copyright 2014-2026 Mark Rotteveel
 // SPDX-License-Identifier: LGPL-2.1-or-later
 package org.firebirdsql.gds.ng.jna;
 
 import org.firebirdsql.common.FBTestProperties;
 import org.firebirdsql.common.extension.GdsTypeExtension;
+import org.firebirdsql.common.extension.RunEnvironmentExtension.EnvironmentRequirement;
 import org.firebirdsql.common.extension.UsesDatabaseExtension;
 import org.firebirdsql.gds.ISCConstants;
 import org.firebirdsql.gds.impl.GDSServerVersion;
@@ -17,10 +18,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.Locale;
 
-import static java.util.Objects.requireNonNull;
 import static org.firebirdsql.common.FBTestProperties.*;
 import static org.firebirdsql.common.JdbcResourceHelper.closeQuietly;
 import static org.firebirdsql.common.matchers.GdsTypeMatchers.isEmbeddedType;
@@ -127,24 +129,20 @@ class JnaDatabaseTest {
      */
     @Test
     void testBasicCreateAndDrop() throws Exception {
+        assumeTrue(EnvironmentRequirement.DB_LOCALLY_MAPPED.isMet(), "Requires DB mapped to local file system");
         connectionInfo.setSqlDialect(3);
-        JnaDatabase db = factory.connect(connectionInfo);
-        File dbFile = new File(requireNonNull(connectionInfo.getDatabaseName(), "databaseName"));
-        try {
+
+        Path mappedDb = getMappedDatabasePath().orElseThrow();
+        try (JnaDatabase db = factory.connect(connectionInfo)) {
             db.createDatabase();
             assertTrue(db.isAttached(), "Database should be attached after create");
-            assertTrue(dbFile.exists() || !FBTestProperties.isLocalhost(),
-                    "Expected database file to exist (NOTE: only works on localhost)");
+            assertTrue(Files.isRegularFile(mappedDb), "Expected database file to exist");
 
             db.dropDatabase();
             assertFalse(db.isAttached(), "Database should be detached after drop");
-            assertFalse(dbFile.exists(), "Expected database file to have been removed after drop");
+            assertFalse(Files.isRegularFile(mappedDb));
         } finally {
-            closeQuietly(db);
-            if (dbFile.exists()) {
-                //noinspection ResultOfMethodCallIgnored
-                dbFile.delete();
-            }
+            Files.deleteIfExists(mappedDb);
         }
     }
 

@@ -59,8 +59,6 @@ jobs:
       - name: Build and test with Gradle (PURE_JAVA)
         run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=PURE_JAVA -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Ptest.event.available=true
       - name: Test with Gradle (NATIVE)
-        # There are some native tests that (occasionally) fail (TODO: Improve or disable them for native)
-        continue-on-error: true
         if: ${{ matrix.buildProfile == '25' && matrix.testProfile == '25' }}
         run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=NATIVE -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Ptest.event.available=true
       - name: Store Report Artifact
