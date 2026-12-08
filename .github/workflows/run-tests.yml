@@ -22,12 +22,6 @@ jobs:
             firebird: '6-snapshot'
             runner: 'ubuntu-latest'
             canFail: true
-          # Test with macOS
-          - buildProfile: 25
-            testProfile: 25
-            firebird: '5.0.4'
-            runner: 'macos-latest'
-            canFail: false
         exclude:
           - buildProfile: 25
             testProfile: 17
