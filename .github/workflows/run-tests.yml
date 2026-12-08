@@ -13,19 +13,27 @@ jobs:
         buildProfile: [ 17, 25 ]
         testProfile: [ 17, 21, 25, 27 ]
         firebird: [ '5.0.4' ]
+        runner: [ 'ubuntu-latest' ]
         canFail: [ false ]
         include:
           # Test with Firebird 6 snapshot
           - buildProfile: 17
             testProfile: 17
             firebird: '6-snapshot'
+            runner: 'ubuntu-latest'
             canFail: true
+          # Test with macOS
+          - buildProfile: 25
+            testProfile: 25
+            firebird: '5.0.4'
+            runner: 'macos-latest'
+            canFail: false
         exclude:
           - buildProfile: 25
             testProfile: 17
           - buildProfile: 25
             testProfile: 21
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.canFail }}
     steps:
       - name: Login to Docker Hub
@@ -59,7 +67,7 @@ jobs:
       - name: Build and test with Gradle (PURE_JAVA)
         run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=PURE_JAVA -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Ptest.event.available=true
       - name: Test with Gradle (NATIVE)
-        if: ${{ matrix.buildProfile == '25' && matrix.testProfile == '25' }}
+        if: ${{ matrix.buildProfile == '25' && matrix.testProfile == '25' && matrix.firebird != '6-snapshot' }}
         run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=NATIVE -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Ptest.event.available=true
       - name: Store Report Artifact
         uses: actions/upload-artifact@v7
