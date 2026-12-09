@@ -521,7 +521,7 @@ public final class FirebirdSupportInfo {
             case 3 -> 50;
             case 4 -> 54;
             case 5 -> 56;
-            case 6 -> 60;
+            case 6 -> 62;
             default -> -1;
         };
     }
