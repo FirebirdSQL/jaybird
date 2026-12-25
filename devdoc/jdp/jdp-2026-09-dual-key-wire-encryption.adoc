@@ -1,0 +1,96 @@
+= jdp-2026-09: Dual-key wire encryption
+
+// SPDX-FileCopyrightText: Copyright 2026 Mark Rotteveel
+// SPDX-License-Identifier: LicenseRef-PDL-1.0
+
+== Status
+
+* Draft
+* Proposed for: Jaybird 5.0.14, Jaybird 6.0.8, and Jaybird 7
+
+== Type
+
+* Feature-Specification
+
+== Context
+
+Introduced in Firebird 3.0, the default wire encryption plugins (initially _Arc4_, and later _ChaCha_ and _ChaCha64_) use a key-type called __Symmetric__.
+The key used is derived from the authentication plugin.
+
+The use of this encryption key has a flaw: Firebird uses the same key for both directions of communication, which makes it vulnerable to certain types of cryptanalysis.
+
+To address this, Firebird versions 3.0.15, 4.0.8, 5.0.5, and 6.0 introduce a new wire encryption "`version`".
+In this new version, version _2_, each direction of communication will have its own key, derived from the original single key.
+This scheme has been dubbed "`dual-key`".
+
+This change was implemented in two PRs:
+
+* https://github.com/FirebirdSQL/firebird/pull/9466[#9466] -- this solution was modified (partially reverted) by the next PR
+* https://github.com/FirebirdSQL/firebird/pull/9487[#9487]
+
+The following documents my understanding of this change with regard to the needs of Jaybird:
+
+* Addition of `CNCT_wirecrypt_version` (`12`, type `int`) to the user identification block (`p_cnct_user_id`) with the highest wire encryption version supported by the client.
+The newly introduced version is version _2_.
++
+Absence of this item implies version _1_ (the initial wire encryption scheme).
+* If version _1_ is the highest supported version, the setting `WireCryptDualKeyOnly = true` will result in the server not offering encryption for key-type _Symmetric_.
+If `WireCrypt = Enabled`, this will mean the connection will not be encrypted (I'm not sure what happens if third-party plugins with a different key-type are used).
+If `WireCrypt = Required`, the connection will be rejected early.
++
+The native client has the `WireCryptDualKeyOnly` setting as well, and if `true`, will not try encryption that doesn't signal use of dual-key.
+* The "`known keys`" information sent by the server to the client adds a `TAG_WIRECRYPT_VERSION` (`4`, type `int`) with the negotiated wire encryption version *if* it's _2_ or higher.
++
+For compatibility with older Firebird 3.0 client libraries (which don't support unknown tags), it's not sent if the negotiated version is _1_.
+
+When the negotiated version is _2_ (or higher), encryption needs to be set up with two keys, derived from the original key.
+This derivation is done by using `sha256(<direction-salt>, <original-key>)`.
+Where _direction-salt_ are the ASCII bytes of `ServerDirection` (_to_ server) and `ClientDirection` (_to_ client).
+
+For Arc4 encryption, this raises the key size -- assuming use of Srp family authentication -- from 160 bits to 256 bits (Arc4 supports up to 2048 bits).
+Be aware, for ChaCha and ChaCha64 encryption, the produced keys will be hashed again with SHA-256 inside the encryption plugin as before.
+
+If the connection is encrypted with dual keys, the server version string will report `Cd` instead of only `C`.
+
+== Decision
+
+We will add support for wire encryption version _2_ and its dual-key implementation.
+
+We will *not* add a property equivalent to Firebird's `WireCryptDualKeyOnly` as we think that adding such logic client-side is an unnecessary complication and not likely to get actually used.
+This decision may be revisited if there is actual demand for such a feature.
+
+In Jaybird 5 and 6, we will add a system property to disable negotiation of version _2_ (name and type to be determined), by not including the `CNCT_wirecrypt_version` item.
+This is mainly meant as a workaround if it turns out something is broken (in Jaybird or Firebird) with negotiating or using dual keys.
+This system property should be considered deprecated and will not be available in Jaybird 7.
+
+== Consequences
+
+The dual-key solution will be available in Jaybird 5.0.14, Jaybird 6.0.8, and Jaybird 7.
+
+As a compatibility measure, it can temporarily be disabled using (TODO: document if settled on system property name).
+This option is not available in Jaybird 7.
+
+When using the pure Java protocol, it is not possible to enforce use of the dual-key solution (i.e. don't encrypt or even reject connection when talking to older Firebird servers).
+As a workaround, this can be achieved by using the native protocol with a _fbclient_ with appropriate configuration.
+
+[appendix]
+== License Notice
+
+The contents of this Documentation are subject to the Public Documentation License Version 1.0 (the “License”);
+you may only use this Documentation if you comply with the terms of this License.
+A copy of the License is available at https://firebirdsql.org/en/public-documentation-license/.
+
+The Original Documentation is "`jdp-2026-09: Dual-key wire encryption".
+The Initial Writer of the Original Documentation is Mark Rotteveel, Copyright © 2026.
+All Rights Reserved.
+(Initial Writer contact(s): mark (at) lawinegevaar (dot) nl).
+
+////
+Contributor(s): ______________________________________.
+Portions created by ______ are Copyright © _________ [Insert year(s)].
+All Rights Reserved.
+(Contributor contact(s): ________________ [Insert hyperlink/alias]).
+////
+
+The exact file history is recorded in our Git repository;
+see https://github.com/FirebirdSQL/jaybird
