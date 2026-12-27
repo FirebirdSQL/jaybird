@@ -20,6 +20,7 @@ package org.firebirdsql.jdbc;
 
 import org.firebirdsql.common.ConfigHelper;
 import org.firebirdsql.common.FBTestProperties;
+import org.firebirdsql.common.SystemPropertyHelper;
 import org.firebirdsql.common.extension.DatabaseUserExtension;
 import org.firebirdsql.common.extension.UsesDatabaseExtension;
 import org.firebirdsql.common.function.UncheckedCloseable;
@@ -40,6 +41,7 @@ import org.firebirdsql.gds.ng.wire.crypt.FBSQLEncryptException;
 import org.firebirdsql.jaybird.Version;
 import org.firebirdsql.jaybird.props.PropertyNames;
 import org.firebirdsql.jaybird.xca.FBManagedConnection;
+import org.firebirdsql.util.FirebirdSupportInfo;
 import org.firebirdsql.util.ReflectionHelper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -563,14 +565,15 @@ class FBConnectionTest {
     @EnumSource
     void testWireCrypt_FB3_0_and_later(WireCrypt wireCrypt) {
         assumeThat("Test doesn't work with embedded", GDS_TYPE, not(isEmbeddedType()));
-        assumeTrue(getDefaultSupportInfo().supportsWireEncryption(),
+        FirebirdSupportInfo supportInfo = getDefaultSupportInfo();
+        assumeTrue(supportInfo.supportsWireEncryption(),
                 "Test for Firebird versions with wire encryption support");
+
         Properties props = getDefaultPropertiesForConnection();
         props.setProperty("wireCrypt", wireCrypt.name());
-        try (Connection connection = DriverManager.getConnection(getUrl(), props)) {
+        try (FirebirdConnection connection = getConnectionViaDriverManager(PropertyNames.wireCrypt, wireCrypt.name())) {
             assertTrue(connection.isValid(0));
-            GDSServerVersion serverVersion =
-                    connection.unwrap(FirebirdConnection.class).getFbDatabase().getServerVersion();
+            GDSServerVersion serverVersion = connection.getFbDatabase().getServerVersion();
             boolean encryptionUsed = serverVersion.isWireEncryptionUsed();
             switch (wireCrypt) {
             case DEFAULT:
@@ -582,6 +585,8 @@ class FBConnectionTest {
                 // intentional fall-through
             case REQUIRED:
                 assertTrue(encryptionUsed, "Expected wire encryption to be used for wireCrypt=" + wireCrypt);
+                assertEquals(supportInfo.supportsDualKeyWireEncryption(), serverVersion.isWireEncryptionDualKey(),
+                        "Unexpected value for wireEncryptionDualKey");
                 break;
             case DISABLED:
                 assertFalse(encryptionUsed, "Expected wire encryption not to be used for wireCrypt=" + wireCrypt);
@@ -591,6 +596,25 @@ class FBConnectionTest {
                 System.err.println("WARNING: wire encryption level " + wireCrypt + " requested, but rejected by server."
                         + " Consider re-running the test with a WireCrypt=Enabled in firebird.conf");
             }
+        }
+    }
+
+    @SuppressWarnings("removal")
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void testSystemPropertyEnableWireEncryptionV2(boolean enableWireEncryptionV2) throws Exception {
+        assumeThat("Test only works for pure Java", GDS_TYPE, isPureJavaType());
+        FirebirdSupportInfo supportInfo = getDefaultSupportInfo();
+        assumeTrue(supportInfo.supportsWireEncryption(), "Test for Firebird versions with wire encryption support");
+
+        try (UncheckedCloseable ignored = SystemPropertyHelper.withTemporarySystemProperty(
+                JaybirdSystemProperties.ENABLE_WIRE_ENCRYPTION_V2, String.valueOf(enableWireEncryptionV2));
+             FirebirdConnection connection = getConnectionViaDriverManager()) {
+            GDSServerVersion serverVersion = connection.getFbDatabase().getServerVersion();
+            assertTrue(serverVersion.isWireEncryptionUsed(), "Expected wire encryption used");
+            boolean expectDualKeyEncryption = enableWireEncryptionV2 && supportInfo.supportsDualKeyWireEncryption();
+            assertEquals(expectDualKeyEncryption, serverVersion.isWireEncryptionDualKey(),
+                    "Unexpected value for wireEncryptionDualKey");
         }
     }
 

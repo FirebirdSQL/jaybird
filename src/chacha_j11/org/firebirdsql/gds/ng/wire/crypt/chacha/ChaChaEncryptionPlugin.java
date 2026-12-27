@@ -88,7 +88,7 @@ public class ChaChaEncryptionPlugin implements EncryptionPlugin {
 
     private Cipher createDecryptionCipher(ChaChaIV iv, SQLExceptionChainBuilder<SQLException> chainBuilder) {
         try {
-            return createCipher(Cipher.DECRYPT_MODE, iv, toChaChaKey(cryptSessionConfig.getEncryptKey()));
+            return createCipher(Cipher.DECRYPT_MODE, iv, toChaChaKey(cryptSessionConfig.getDecryptKey()));
         } catch (SQLException e) {
             chainBuilder.append(e);
             return null;

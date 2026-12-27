@@ -419,6 +419,7 @@ public class ClumpletReader {
      * @throws SQLException
      *         For errors positioning
      * @see #directNext(int)
+     * @see #nextUnless(int)
      */
     public boolean next(int tag) throws SQLException {
         if (!isEof()) {
@@ -449,6 +450,7 @@ public class ClumpletReader {
      * @throws SQLException
      *         For errors positioning
      * @see #next(int)
+     * @see #nextUnless(int)
      * @since 5
      */
     public boolean directNext(int tag) throws SQLException {
@@ -459,6 +461,36 @@ public class ClumpletReader {
                 return true;
             }
             position = markPosition;
+        }
+        return false;
+    }
+
+    /**
+     * Moves to the next tag, unless that next tag is {@code tag}.
+     * <p>
+     * If the next tag is {@code tag}, the original position of this reader is retained.
+     * </p>
+     *
+     * @param tag
+     *         end tag (exclusive)
+     * @return {@code true} if a next tag that is not {@code tag} is available and this reader is positioned to read it,
+     * {@code false} if the next tag is {@code tag} or if the end of the buffer was reached
+     * @throws SQLException
+     *         for errors positioning
+     * @see #next(int)
+     * @see #directNext(int)
+     * @since 5.0.14
+     */
+    public boolean nextUnless(int tag) throws SQLException {
+        if (!isEof()) {
+            final int markPosition = position;
+            moveNext();
+            if (isEof()) return false;
+            if (tag == getClumpTag()) {
+                position = markPosition;
+                return false;
+            }
+            return true;
         }
         return false;
     }

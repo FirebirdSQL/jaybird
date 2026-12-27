@@ -44,21 +44,21 @@ import org.firebirdsql.util.ByteArrayHelper;
 import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.IOException;
-import java.net.*;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.security.AccessController;
 import java.security.PrivilegedAction;
-import java.sql.SQLException;
-import java.sql.SQLTimeoutException;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.sql.*;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 
+import static org.firebirdsql.gds.JaybirdSystemProperties.isEnableWireEncryptionV2;
 import static org.firebirdsql.gds.impl.wire.WireProtocolConstants.*;
 
 /**
@@ -326,7 +326,7 @@ public abstract class WireConnection<T extends IAttachProperties<T>, C extends F
             }
 
             xdrOut.flush();
-            
+
             FbWireOperations cryptKeyCallbackWireOperations = null;
             DbCryptCallback dbCryptCallback = null;
             int operation = readNextOperation();
@@ -433,6 +433,11 @@ public abstract class WireConnection<T extends IAttachProperties<T>, C extends F
         userId.write(CNCT_client_crypt);
         VaxEncoding.encodeVaxInteger(userId, attachProperties.getWireCryptAsEnum().getWireProtocolCryptLevel());
 
+        if (isEnableWireEncryptionV2()) {
+            userId.write(CNCT_wirecrypt_version);
+            VaxEncoding.encodeVaxInteger(userId, CURRENT_WIRECRYPT_VERSION);
+        }
+
         userId.write(CNCT_user);
         int userLength = Math.min(userBytes.length, 255);
         userId.write(userLength);
@@ -448,52 +453,72 @@ public abstract class WireConnection<T extends IAttachProperties<T>, C extends F
     }
 
     void addServerKeys(byte[] serverKeys) throws SQLException {
-        final ClumpletReader newKeys = new ClumpletReader(ClumpletReader.Kind.UnTagged, serverKeys);
+        final var newKeys = new ClumpletReader(ClumpletReader.Kind.UnTagged, serverKeys);
         for (newKeys.rewind(); !newKeys.isEof(); newKeys.moveNext()) {
-            int currentTag = newKeys.getClumpTag();
-            switch (currentTag) {
-            case TAG_KNOWN_PLUGINS:
-                // Nothing to do (yet)
-                break;
-            case TAG_PLUGIN_SPECIFIC:
-                // Nothing to do (yet)
-                log.debug("Possible implementation problem, found TAG_PLUGIN_SPECIFIC without TAG_KEY_TYPE");
-                break;
-            case TAG_KEY_TYPE: {
-                String keyType = newKeys.getString(StandardCharsets.US_ASCII);
+            addServerKey(newKeys);
+        }
+    }
 
-                newKeys.moveNext();
-                if (newKeys.isEof()) {
-                    break;
-                }
-                currentTag = newKeys.getClumpTag();
-                if (currentTag != TAG_KEY_PLUGINS) {
-                    throw new SQLException("Unexpected tag type: " + currentTag);
-                }
-                String keyPlugins = newKeys.getString(StandardCharsets.US_ASCII);
 
-                Map<String, byte[]> pluginSpecificData = null;
-                while (newKeys.directNext(TAG_PLUGIN_SPECIFIC)) {
-                    byte[] data = newKeys.getBytes();
-                    int sepIdx = ByteArrayHelper.indexOf(data, (byte) 0);
-                    if (sepIdx > 0) {
-                        String plugin = new String(data, 0, sepIdx, StandardCharsets.US_ASCII);
-                        byte[] specificData = Arrays.copyOfRange(data, sepIdx + 1, data.length);
-                        if (pluginSpecificData == null) {
-                            pluginSpecificData = new HashMap<>();
-                        }
-                        pluginSpecificData.put(plugin, specificData);
+    private void addServerKey(ClumpletReader newKeys) throws SQLException {
+        int currentTag = newKeys.getClumpTag();
+        switch (currentTag) {
+        case TAG_KNOWN_PLUGINS:
+        case TAG_WIRECRYPT_VERSION:
+            // Nothing to do (yet)
+            break;
+        case TAG_PLUGIN_SPECIFIC:
+            // Nothing to do (yet)
+            log.debug("Possible implementation problem, found TAG_PLUGIN_SPECIFIC without TAG_KEY_TYPE");
+            break;
+        case TAG_KEY_TYPE:
+            extractServerKey(newKeys).ifPresent(knownServerKeys::add);
+            break;
+        default:
+            log.debugf("Ignored unexpected tag type: %d", currentTag);
+            break;
+        }
+    }
+
+    private static Optional<KnownServerKey> extractServerKey(ClumpletReader newKeys) throws SQLException {
+        String keyType = newKeys.getString(StandardCharsets.ISO_8859_1);
+
+        newKeys.moveNext();
+        if (newKeys.isEof()) return Optional.empty();
+
+        int currentTag = newKeys.getClumpTag();
+        if (currentTag != TAG_KEY_PLUGINS) {
+            throw new SQLException("Unexpected tag type: " + currentTag);
+        }
+        String keyPlugins = newKeys.getString(StandardCharsets.ISO_8859_1);
+
+        Map<String, byte[]> pluginSpecificData = null;
+        int wireCryptVersion = WIRECRYPT_VERSION1;
+        while (newKeys.nextUnless(TAG_KEY_TYPE)) {
+            switch (newKeys.getClumpTag()) {
+            case TAG_PLUGIN_SPECIFIC: {
+                byte[] data = newKeys.getBytes();
+                int sepIdx = ByteArrayHelper.indexOf(data, (byte) 0);
+                if (sepIdx > 0) {
+                    String plugin = new String(data, 0, sepIdx, StandardCharsets.ISO_8859_1);
+                    byte[] specificData = Arrays.copyOfRange(data, sepIdx + 1, data.length);
+                    if (pluginSpecificData == null) {
+                        pluginSpecificData = new HashMap<>();
                     }
+                    pluginSpecificData.put(plugin, specificData);
                 }
-
-                knownServerKeys.add(new KnownServerKey(keyType, keyPlugins, pluginSpecificData));
                 break;
             }
+            case TAG_WIRECRYPT_VERSION:
+                wireCryptVersion = newKeys.getInt();
+                break;
             default:
-                log.debugf("Ignored unexpected tag type: %d", currentTag);
+                log.tracef("Ignored unexpected tag type: %d", currentTag);
                 break;
             }
         }
+
+        return Optional.of(new KnownServerKey(keyType, keyPlugins, pluginSpecificData, wireCryptVersion));
     }
 
     void clearServerKeys() {

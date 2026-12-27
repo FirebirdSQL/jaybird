@@ -30,6 +30,7 @@ public final class JaybirdSystemProperties {
 
     private static final String COMMON_PREFIX = "org.firebirdsql.";
     private static final String JDBC_PREFIX = COMMON_PREFIX + "jdbc.";
+    private static final String WIRE_PREFIX = COMMON_PREFIX + "wire.";
 
     // do not include 'sensitive' properties, and only include Jaybird specific properties
 
@@ -59,6 +60,11 @@ public final class JaybirdSystemProperties {
     public static final String NATIVE_LIBRARY_SHUTDOWN_DISABLED = COMMON_PREFIX + "nativeResourceShutdownDisabled";
     public static final String JDBC_CONNECTION_FORCE_CLOSE_FATAL = JDBC_PREFIX + "connection.forceCloseOnFatal";
     public static final String XA_CONNECTION_FORCE_CLOSE_FATAL = COMMON_PREFIX + "ds.xa.connection.forceCloseOnFatal";
+    /**
+     * @deprecated will be removed in Jaybird 7 without replacement
+     */
+    @Deprecated(since = "6.0.8", forRemoval = true)
+    public static final String ENABLE_WIRE_ENCRYPTION_V2 = WIRE_PREFIX + "enableWireEncryptionV2";
 
     private JaybirdSystemProperties() {
         // no instances
@@ -131,6 +137,10 @@ public final class JaybirdSystemProperties {
 
     public static boolean isXaConnectionForceCloseOnFatal() {
         return getBooleanWithDefault(XA_CONNECTION_FORCE_CLOSE_FATAL, true);
+    }
+
+    public static boolean isEnableWireEncryptionV2() {
+        return getBooleanWithDefault(ENABLE_WIRE_ENCRYPTION_V2, true);
     }
 
     @SuppressWarnings("SameParameterValue")

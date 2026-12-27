@@ -204,15 +204,16 @@ public class V13WireOperations extends V11WireOperations {
         throw new FbExceptionBuilder().exception(ISCConstants.isc_login).toSQLException();
     }
 
-    private CryptSessionConfig getCryptSessionConfig(EncryptionIdentifier encryptionIdentifier, byte[] specificData)
+    private CryptSessionConfig getCryptSessionConfig(KnownServerKey.PluginSpecificData pluginSpecificData)
             throws SQLException {
         ClientAuthBlock clientAuthBlock = getClientAuthBlock();
+        EncryptionIdentifier encryptionIdentifier = pluginSpecificData.getEncryptionIdentifier();
         if (!clientAuthBlock.supportsEncryption() || !encryptionIdentifier.isTypeSymmetric()) {
             throw new FbExceptionBuilder().nonTransientException(jb_cryptNoCryptKeyAvailable)
                     .messageParameter(encryptionIdentifier.toString())
                     .toSQLException();
         }
-        return CryptSessionConfig.symmetric(encryptionIdentifier, clientAuthBlock.getSessionKey(), specificData);
+        return CryptSessionConfig.symmetric(pluginSpecificData, clientAuthBlock.getSessionKey());
     }
 
     private void tryKnownServerKeys() throws IOException, SQLException {
@@ -225,8 +226,7 @@ public class V13WireOperations extends V11WireOperations {
             if (currentEncryptionSpi == null) {
                 continue;
             }
-            try (CryptSessionConfig cryptSessionConfig =
-                         getCryptSessionConfig(encryptionIdentifier, pluginSpecificData.getSpecificData())) {
+            try (CryptSessionConfig cryptSessionConfig = getCryptSessionConfig(pluginSpecificData)) {
                 EncryptionPlugin encryptionPlugin = currentEncryptionSpi.createEncryptionPlugin(cryptSessionConfig);
                 EncryptionInitInfo encryptionInitInfo = encryptionPlugin.initializeEncryption();
                 if (encryptionInitInfo.isSuccess()) {
