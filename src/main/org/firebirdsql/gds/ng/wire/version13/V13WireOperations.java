@@ -174,9 +174,10 @@ public class V13WireOperations extends V11WireOperations {
         xdrOut.writeBuffer(null); // p_keys
     }
 
-    private CryptSessionConfig getCryptSessionConfig(EncryptionIdentifier encryptionIdentifier, byte[] specificData)
+    private CryptSessionConfig getCryptSessionConfig(KnownServerKey.PluginSpecificData pluginSpecificData)
             throws SQLException {
         ClientAuthBlock clientAuthBlock = getClientAuthBlock();
+        EncryptionIdentifier encryptionIdentifier = pluginSpecificData.encryptionIdentifier();
         if (clientAuthBlock == null
                 || !clientAuthBlock.supportsEncryption()
                 || !encryptionIdentifier.isTypeSymmetric()) {
@@ -184,7 +185,7 @@ public class V13WireOperations extends V11WireOperations {
                     .messageParameter(encryptionIdentifier)
                     .toSQLException();
         }
-        return CryptSessionConfig.symmetric(encryptionIdentifier, clientAuthBlock.getSessionKey(), specificData);
+        return CryptSessionConfig.symmetric(pluginSpecificData, clientAuthBlock.getSessionKey());
     }
 
     private void tryKnownServerKeys() throws IOException, SQLException {
@@ -224,8 +225,7 @@ public class V13WireOperations extends V11WireOperations {
             return Optional.empty();
         }
         
-        try (CryptSessionConfig cryptSessionConfig =
-                     getCryptSessionConfig(encryptionIdentifier, pluginSpecificData.specificData())) {
+        try (CryptSessionConfig cryptSessionConfig = getCryptSessionConfig(pluginSpecificData)) {
             EncryptionPlugin encryptionPlugin = encryptionPluginSpi.createEncryptionPlugin(cryptSessionConfig);
             EncryptionInitInfo encryptionInitInfo = encryptionPlugin.initializeEncryption();
             if (encryptionInitInfo instanceof EncryptionInitInfo.Success success) {

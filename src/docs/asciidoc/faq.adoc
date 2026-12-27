@@ -756,9 +756,13 @@ Alternatively, it has been explicitly configured to apply the limited policy, or
 Solutions and workarounds:
 
 * Apply the unlimited Cryptographic Jurisdiction Policy, see https://stackoverflow.com/a/3864276/466862[this Stack Overflow answer^]
-* Change your custom security policy to allow 160-bit keys for ARCFOUR
+* Change your custom security policy to allow 256-bit keys for ARCFOUR (160-bit for Firebird versions before 3.0.15, 4.0.8, or 5.0.5, and/or Jaybird versions before 5.0.14, or 6.0.8)
 * Disable wire encryption for Firebird by setting `WireCrypt = Disabled` in `firebird.conf`
 * Set `wireCrypt=DISABLED` in the connection properties
+* If encryption worked with older Firebird versions and/or Jaybird versions, revert to the "`version 1`" wire encryption protocol by specifying system property `org.firebirdsql.wire.enableWireEncryptionV2` with value `false`.
++
+This is a temporary workaround, so make sure to address the underlying problem;
+it is not available in Jaybird 7.
 
 Similar errors are possible for the `ChaCha` and `ChaCha64` wire encryption.
 

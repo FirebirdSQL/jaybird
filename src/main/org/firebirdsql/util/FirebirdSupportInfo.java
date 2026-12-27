@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2014-2025 Mark Rotteveel
+// SPDX-FileCopyrightText: Copyright 2014-2026 Mark Rotteveel
 // SPDX-License-Identifier: LGPL-2.1-or-later
 package org.firebirdsql.util;
 
@@ -23,12 +23,12 @@ import static java.util.Objects.requireNonNull;
  * Helper class that reports if a Firebird version supports a specific feature.
  * <p>
  * Intended as a repository for Jaybird to check for functionality support, or tests to check their assumptions, or
- * decide on test or application behavior based on functionality support.
+ * decide on test or application behaviour based on functionality support.
  * </p>
  * <p>
- * Primary reason for existence of this class is to support version dependent functionality in Jaybird or
- * version dependent tests in the Jaybird test suite, so feature checks are only added when they are necessary for
- * Jaybird or the test suite. That said: if you miss feature checks, don't hesitate to create an issue in
+ * The primary reason for existence of this class is to support version-dependent functionality in Jaybird or
+ * version-dependent tests in the Jaybird test suite. Feature checks are only added when they are necessary for Jaybird
+ * or the test suite. That said: if you miss feature checks, don't hesitate to create an issue in
  * the <a href="https://github.com/FirebirdSQL/jaybird/issues/">Jaybird tracker</a>.
  * </p>
  *
@@ -438,6 +438,12 @@ public final class FirebirdSupportInfo {
 
     public boolean supportsWireEncryption() {
         return isVersionEqualOrAbove(3);
+    }
+
+    public boolean supportsDualKeyWireEncryption() {
+        return isVersionEqualOrAbove(5, 0, 5)
+                || isVersionEqualOrAbove(4, 0, 8) && isVersionBelow(5)
+                || isVersionEqualOrAbove(3, 0, 15) && isVersionBelow(4);
     }
 
     public boolean supportsWireCryptArc4() {

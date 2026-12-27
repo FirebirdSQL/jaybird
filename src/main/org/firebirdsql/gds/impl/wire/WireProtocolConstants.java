@@ -1,10 +1,10 @@
 /*
- SPDX-FileCopyrightText: 2000-2025 Firebird development team and individual contributors
+ SPDX-FileCopyrightText: Copyright 2000-2026 Firebird development team and individual contributors
  SPDX-FileCopyrightText: Copyright 2001 Boix i Oltra, S.L.
  SPDX-FileContributor: Alejandro Alberola (Boix i Oltra, S.L.)
  SPDX-FileCopyrightText: Copyright 2005 Steven Jardine
  SPDX-FileCopyrightText: Copyright 2010 Roman Rokytskyy
- SPDX-FileCopyrightText: Copyright 2011-2025 Mark Rotteveel
+ SPDX-FileCopyrightText: Copyright 2011-2026 Mark Rotteveel
  SPDX-FileCopyrightText: Copyright 2015 Hajime Nakagami
  SPDX-License-Identifier: LGPL-2.1-or-later OR BSD-3-Clause
  SPDX-FileComment: The constants listed here were obtained from the Firebird sources, which are licensed under the IPL (InterBase Public License) and/or IDPL (Initial Developer Public License), both are variants of the Mozilla Public License version 1.1
@@ -205,14 +205,21 @@ public interface WireProtocolConstants {
     int CNCT_login = 9;
     int CNCT_plugin_list = 10;
     int CNCT_client_crypt = 11;
+    int CNCT_wirecrypt_version = 12;
+
     int WIRE_CRYPT_DISABLED = 0;
     int WIRE_CRYPT_ENABLED = 1;
     int WIRE_CRYPT_REQUIRED = 2;
+
+    int WIRECRYPT_VERSION1 = 1;
+    int WIRECRYPT_VERSION2 = 2;
+    int CURRENT_WIRECRYPT_VERSION = WIRECRYPT_VERSION2;
 
     int TAG_KEY_TYPE = 0;
     int TAG_KEY_PLUGINS = 1;
     int TAG_KNOWN_PLUGINS = 2;
     int TAG_PLUGIN_SPECIFIC = 3;
+    int TAG_WIRECRYPT_VERSION = 4;
 
     int ptype_rpc = 2;
     int ptype_batch_send = 3;

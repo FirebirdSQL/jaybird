@@ -21,6 +21,7 @@ import org.firebirdsql.gds.ng.WireCrypt;
 import org.firebirdsql.gds.ng.listeners.ExceptionListenerDispatcher;
 import org.firebirdsql.gds.ng.wire.crypt.FBSQLEncryptException;
 import org.firebirdsql.jaybird.props.PropertyNames;
+import org.firebirdsql.util.FirebirdSupportInfo;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -550,14 +551,12 @@ class FBConnectionTest {
     @EnumSource
     void testWireCrypt_FB3_0_and_later(WireCrypt wireCrypt) {
         assumeThat("Test doesn't work with embedded", GDS_TYPE, not(isEmbeddedType()));
-        assumeTrue(getDefaultSupportInfo().supportsWireEncryption(),
-                "Test for Firebird versions with wire encryption support");
-        Properties props = getDefaultPropertiesForConnection();
-        props.setProperty("wireCrypt", wireCrypt.name());
-        try (Connection connection = DriverManager.getConnection(getUrl(), props)) {
+        FirebirdSupportInfo supportInfo = getDefaultSupportInfo();
+        assumeTrue(supportInfo.supportsWireEncryption(), "Test for Firebird versions with wire encryption support");
+
+        try (var connection = getConnectionViaDriverManager(PropertyNames.wireCrypt, wireCrypt.name())) {
             assertTrue(connection.isValid(0));
-            GDSServerVersion serverVersion =
-                    connection.unwrap(FirebirdConnection.class).getFbDatabase().getServerVersion();
+            GDSServerVersion serverVersion = connection.getFbDatabase().getServerVersion();
             boolean encryptionUsed = serverVersion.isWireEncryptionUsed();
             switch (wireCrypt) {
             case DEFAULT:
@@ -569,6 +568,8 @@ class FBConnectionTest {
                 // intentional fall-through
             case REQUIRED:
                 assertTrue(encryptionUsed, "Expected wire encryption to be used for wireCrypt=" + wireCrypt);
+                assertEquals(supportInfo.supportsDualKeyWireEncryption(), serverVersion.isWireEncryptionDualKey(),
+                        "Unexpected value for wireEncryptionDualKey");
                 break;
             case DISABLED:
                 assertFalse(encryptionUsed, "Expected wire encryption not to be used for wireCrypt=" + wireCrypt);

@@ -8,8 +8,7 @@ import org.firebirdsql.gds.AbstractVersion;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serial;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -41,6 +40,7 @@ public final class GDSServerVersion extends AbstractVersion {
     @SuppressWarnings("unused")
     public static final String TYPE_DEVELOPMENT = "X";
     public static final String CONNECTION_OPTION_ENCRYPTED = "C";
+    public static final String CONNECTION_OPTION_ENCRYPTED_DUAL_KEY = "Cd";
     public static final String CONNECTION_OPTION_COMPRESSION = "Z";
 
     /**
@@ -152,9 +152,20 @@ public final class GDSServerVersion extends AbstractVersion {
     /**
      * @return {@code true} if encryption is used, {@code false} if no encryption is used <b>or</b> if this information
      * is not available
+     * @see #isWireEncryptionDualKey()
      */
     public boolean isWireEncryptionUsed() {
         return getConnectionOptions().contains(CONNECTION_OPTION_ENCRYPTED);
+    }
+
+    /**
+     * @return {@code true} if dual-key encryption is used, {@code false} if no encryption or another form of encryption
+     * (not dual-key) is used <b>or</b> if this information is not available
+     * @see #isWireCompressionUsed()
+     * @since 7
+     */
+    public boolean isWireEncryptionDualKey() {
+        return getConnectionOptions().contains(CONNECTION_OPTION_ENCRYPTED_DUAL_KEY);
     }
 
     public boolean isWireCompressionUsed() {
@@ -193,6 +204,7 @@ public final class GDSServerVersion extends AbstractVersion {
      *         if versionString does not match expected pattern
      */
     public static GDSServerVersion parseRawVersion(String... versionStrings) throws GDSServerVersionException {
+        //noinspection ConstantValue
         if (versionStrings == null || versionStrings.length == 0 || isNullOrBlank(versionStrings[0])) {
             throw new GDSServerVersionException("No version string information present");
         }

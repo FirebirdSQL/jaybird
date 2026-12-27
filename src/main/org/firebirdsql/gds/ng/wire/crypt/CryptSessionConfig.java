@@ -41,18 +41,22 @@ public interface CryptSessionConfig extends AutoCloseable {
     /**
      * Creates a crypt session config for a type symmetric plugin.
      *
-     * @param encryptionIdentifier
-     *         Encryption identifier of type Symmetric
+     * @param pluginSpecificData
+     *         plugin specific data for a type Symmetric key
      * @param sessionKey
-     *         Session key (non-{@code null})
-     * @param specificData
-     *         Plugin specific data (can be {@code null})
-     * @return Crypt session config
+     *         session key (non-{@code null})
+     * @return crypt session config
      */
-    static CryptSessionConfig symmetric(
-            EncryptionIdentifier encryptionIdentifier, byte[] sessionKey, byte @Nullable [] specificData) {
+    static CryptSessionConfig symmetric(KnownServerKey.PluginSpecificData pluginSpecificData, byte[] sessionKey) {
+        EncryptionIdentifier encryptionIdentifier = pluginSpecificData.encryptionIdentifier();
         if (encryptionIdentifier.isTypeSymmetric()) {
-            return new CryptSessionConfigImpl(encryptionIdentifier, sessionKey, sessionKey, specificData);
+            byte[] specificData = pluginSpecificData.specificData();
+            int wireCryptVersion = pluginSpecificData.wireCryptVersion();
+            return new CryptSessionConfigImpl(
+                    encryptionIdentifier,
+                    SymmetricDirection.TO_SERVER.deriveKey(wireCryptVersion, sessionKey),
+                    SymmetricDirection.TO_CLIENT.deriveKey(wireCryptVersion, sessionKey),
+                    specificData);
         } else {
             throw new IllegalArgumentException(
                     "Wrong type for encryption identifier. Expected 'Symmetric/*', was '" + encryptionIdentifier + "'");
