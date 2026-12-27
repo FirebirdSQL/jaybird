@@ -53,6 +53,11 @@ public final class JaybirdSystemProperties {
     public static final String WIRE_OUTPUT_BUFFER_SIZE = WIRE_PREFIX + "outputBufferSize";
     public static final String JDBC_CONNECTION_FORCE_CLOSE_FATAL = JDBC_PREFIX + "connection.forceCloseOnFatal";
     public static final String XA_CONNECTION_FORCE_CLOSE_FATAL = COMMON_PREFIX + "ds.xa.connection.forceCloseOnFatal";
+    /**
+     * @deprecated will be removed in Jaybird 7 without replacement
+     */
+    @Deprecated(since = "6.0.8", forRemoval = true)
+    public static final String ENABLE_WIRE_ENCRYPTION_V2 = WIRE_PREFIX + "enableWireEncryptionV2";
 
     private JaybirdSystemProperties() {
         // no instances
@@ -135,6 +140,10 @@ public final class JaybirdSystemProperties {
 
     public static boolean isXaConnectionForceCloseOnFatal() {
         return getBooleanWithDefault(XA_CONNECTION_FORCE_CLOSE_FATAL, true);
+    }
+
+    public static boolean isEnableWireEncryptionV2() {
+        return getBooleanWithDefault(ENABLE_WIRE_ENCRYPTION_V2, true);
     }
 
     private static int getWithDefault(String propertyName, int defaultValue) {

@@ -20,10 +20,12 @@ package org.firebirdsql.jdbc;
 
 import org.firebirdsql.common.ConfigHelper;
 import org.firebirdsql.common.FBTestProperties;
+import org.firebirdsql.common.SystemPropertyHelper;
 import org.firebirdsql.common.extension.DatabaseUserExtension;
 import org.firebirdsql.common.extension.UsesDatabaseExtension;
 import org.firebirdsql.gds.ISCConstants;
 import org.firebirdsql.gds.JaybirdErrorCodes;
+import org.firebirdsql.gds.JaybirdSystemProperties;
 import org.firebirdsql.gds.TransactionParameterBuffer;
 import org.firebirdsql.gds.impl.GDSServerVersion;
 import org.firebirdsql.gds.ng.AbstractFbAttachment;
@@ -35,6 +37,7 @@ import org.firebirdsql.gds.ng.WireCrypt;
 import org.firebirdsql.gds.ng.listeners.ExceptionListenerDispatcher;
 import org.firebirdsql.gds.ng.wire.crypt.FBSQLEncryptException;
 import org.firebirdsql.jaybird.props.PropertyNames;
+import org.firebirdsql.util.FirebirdSupportInfo;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -566,14 +569,12 @@ class FBConnectionTest {
     @EnumSource
     void testWireCrypt_FB3_0_and_later(WireCrypt wireCrypt) {
         assumeThat("Test doesn't work with embedded", GDS_TYPE, not(isEmbeddedType()));
-        assumeTrue(getDefaultSupportInfo().supportsWireEncryption(),
-                "Test for Firebird versions with wire encryption support");
-        Properties props = getDefaultPropertiesForConnection();
-        props.setProperty("wireCrypt", wireCrypt.name());
-        try (Connection connection = DriverManager.getConnection(getUrl(), props)) {
+        FirebirdSupportInfo supportInfo = getDefaultSupportInfo();
+        assumeTrue(supportInfo.supportsWireEncryption(), "Test for Firebird versions with wire encryption support");
+
+        try (var connection = getConnectionViaDriverManager(PropertyNames.wireCrypt, wireCrypt.name())) {
             assertTrue(connection.isValid(0));
-            GDSServerVersion serverVersion =
-                    connection.unwrap(FirebirdConnection.class).getFbDatabase().getServerVersion();
+            GDSServerVersion serverVersion = connection.getFbDatabase().getServerVersion();
             boolean encryptionUsed = serverVersion.isWireEncryptionUsed();
             switch (wireCrypt) {
             case DEFAULT:
@@ -585,6 +586,8 @@ class FBConnectionTest {
                 // intentional fall-through
             case REQUIRED:
                 assertTrue(encryptionUsed, "Expected wire encryption to be used for wireCrypt=" + wireCrypt);
+                assertEquals(supportInfo.supportsDualKeyWireEncryption(), serverVersion.isWireEncryptionDualKey(),
+                        "Unexpected value for wireEncryptionDualKey");
                 break;
             case DISABLED:
                 assertFalse(encryptionUsed, "Expected wire encryption not to be used for wireCrypt=" + wireCrypt);
@@ -594,6 +597,25 @@ class FBConnectionTest {
                 System.err.println("WARNING: wire encryption level " + wireCrypt + " requested, but rejected by server."
                         + " Consider re-running the test with a WireCrypt=Enabled in firebird.conf");
             }
+        }
+    }
+
+    @SuppressWarnings("removal")
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void testSystemPropertyEnableWireEncryptionV2(boolean enableWireEncryptionV2) throws Exception {
+        assumeThat("Test only works for pure Java", GDS_TYPE, isPureJavaType());
+        FirebirdSupportInfo supportInfo = getDefaultSupportInfo();
+        assumeTrue(supportInfo.supportsWireEncryption(), "Test for Firebird versions with wire encryption support");
+
+        try (var ignored = SystemPropertyHelper.withTemporarySystemProperty(
+                JaybirdSystemProperties.ENABLE_WIRE_ENCRYPTION_V2, String.valueOf(enableWireEncryptionV2));
+             var connection = getConnectionViaDriverManager()) {
+            GDSServerVersion serverVersion = connection.getFbDatabase().getServerVersion();
+            assertTrue(serverVersion.isWireEncryptionUsed(), "Expected wire encryption used");
+            boolean expectDualKeyEncryption = enableWireEncryptionV2 && supportInfo.supportsDualKeyWireEncryption();
+            assertEquals(expectDualKeyEncryption, serverVersion.isWireEncryptionDualKey(),
+                    "Unexpected value for wireEncryptionDualKey");
         }
     }
 

@@ -46,6 +46,9 @@ We only listed resources required by Jaybird, and did not extensively test for G
 It's possible additional configuration or changes are needed.
 Pull requests or issues identifying further changes needed are always welcome.
 * Fixed: Writing blobs on macOS with native or embedded may fail or crash if segment is larger than 32767 (issue:[970])
+* Improvement: added support for dual-key wire encryption for Firebird 3.0.15, 4.0.8, and 5.0.5 (issue:[973])
++
+See also <<dual-key-wire-crypt>>.
 
 === Jaybird 6.0.7
 
@@ -1513,6 +1516,27 @@ These properties should only be used for debugging or workarounds.
 Correct behaviour of a connection after a fatal error is ignored is not guaranteed.
 
 See also https://github.com/FirebirdSQL/jaybird/blob/master/devdoc/jdp/jdp-2026-04-disable-closing-of-broken-connections.adoc[jdp-2026-04: Disable closing of broken connections].
+
+[#dual-key-wire-crypt]
+=== Dual-key wire encryption support
+
+Since Jaybird 6.0.8 (and Jaybird 5.0.14), Jaybird supports a new "`dual-key`" wire encryption scheme.
+
+The wire encryption plugins introduced in Firebird 3.0 use a single key for encrypting both directions of communication.
+This use of a shared key is vulnerable to certain forms of cryptanalysis.
+
+To address this, Firebird 3.0.15, 4.0.8, and 5.0.5 introduce a new dual-key scheme.
+In this scheme, instead of directly using the session key for both directions, two keys are derived from a salt per direction and the session key.
+This is also referred to as "`__version 2__`" of the wire encryption protocol, where the original variant is now considered "`__version 1__`".
+
+The wire encryption plugins themselves are unchanged.
+For the _Arc4_ encryption plugin, the key size -- assuming _Srp_ authentication -- increased from 160 bits to 256 bits.
+In general, this should work without problems.
+However, with custom JVM security configurations restricting the maximum key length, this may result in failures to establish encryption (see also FAQ-entry https://firebirdsql.org/docs/drivers/java/faq.html#error-jb-crypt-invalid-key[Encryption key did not meet algorithm requirements of Symmetric/Arc4 (337248282)].
+
+If you run into problems, you can revert to "`version 1`" of the wire encryption protocol by specifying system property `org.firebirdsql.wire.enableWireEncryptionV2` with value `false`.
+This is a temporary workaround, so make sure to address the underlying problem;
+it will not be available in Jaybird 7.
 
 [#other-fixes-and-changes]
 === Other fixes and changes

@@ -57,6 +57,7 @@ public final class GDSServerVersion implements Serializable {
     @SuppressWarnings("unused")
     public static final String TYPE_DEVELOPMENT = "X";
     public static final String CONNECTION_OPTION_ENCRYPTED = "C";
+    public static final String CONNECTION_OPTION_ENCRYPTED_DUAL_KEY = "Cd";
     public static final String CONNECTION_OPTION_COMPRESSION = "Z";
 
     /**
@@ -182,9 +183,20 @@ public final class GDSServerVersion implements Serializable {
     /**
      * @return {@code true} if encryption is used, {@code false} if no encryption is used <b>or</b> if this information
      * is not available
+     * @see #isWireEncryptionDualKey()
      */
     public boolean isWireEncryptionUsed() {
         return getConnectionOptions().contains(CONNECTION_OPTION_ENCRYPTED);
+    }
+
+    /**
+     * @return {@code true} if dual-key encryption is used, {@code false} if no encryption or another form of encryption
+     * (not dual-key) is used <b>or</b> if this information is not available
+     * @see #isWireCompressionUsed()
+     * @since 6.0.8
+     */
+    public boolean isWireEncryptionDualKey() {
+        return getConnectionOptions().contains(CONNECTION_OPTION_ENCRYPTED_DUAL_KEY);
     }
 
     public boolean isWireCompressionUsed() {

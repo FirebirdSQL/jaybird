@@ -271,14 +271,21 @@ public interface WireProtocolConstants {
     int CNCT_login = 9; // Same data as isc_dpb_user_name
     int CNCT_plugin_list = 10; // List of plugins, available on client
     int CNCT_client_crypt = 11; // Client encyption level (DISABLED/ENABLED/REQUIRED)
+    int CNCT_wirecrypt_version = 12;
+
     int WIRE_CRYPT_DISABLED = 0;
     int WIRE_CRYPT_ENABLED = 1;
     int WIRE_CRYPT_REQUIRED = 2;
+
+    int WIRECRYPT_VERSION1 = 1;
+    int WIRECRYPT_VERSION2 = 2;
+    int CURRENT_WIRECRYPT_VERSION = WIRECRYPT_VERSION2;
 
     int TAG_KEY_TYPE = 0;
     int TAG_KEY_PLUGINS = 1;
     int TAG_KNOWN_PLUGINS = 2;
     int TAG_PLUGIN_SPECIFIC = 3;
+    int TAG_WIRECRYPT_VERSION = 4;
 
     // Protocol Types
     // p_acpt_type

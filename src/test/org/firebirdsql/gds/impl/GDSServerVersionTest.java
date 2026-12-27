@@ -45,6 +45,9 @@ class GDSServerVersionTest {
     private static final String[] TEST_VERSION_30 =
             { "WI-V3.0.2.32703 Firebird 3.0", "WI-V3.0.2.32703 Firebird 3.0/tcp (Ramona)/P13:C" };
 
+    private static final String[] TEST_VERSION_505_SNAPSHOT =
+            { "LI-V5.0.5.2084 Firebird 5.0 93fe8c2", "LI-V5.0.5.2084 Firebird 5.0 93fe8c2/tcp (a4e426b8ffac)/P19:Cd" };
+
     private static final String[] TEST_NO_EXTENDED_INFO =
             { "WI-V2.1.3.18185 Firebird 2.1" };
 
@@ -72,6 +75,7 @@ class GDSServerVersionTest {
         assertEquals("WI-V1.5.2.4731", version.getFullVersion());
         assertEquals(10, version.getProtocolVersion());
         assertFalse(version.isWireEncryptionUsed());
+        assertFalse(version.isWireEncryptionDualKey());
         assertFalse(version.isWireCompressionUsed());
         assertEquals("WI-V1.5.2.4731 Firebird 1.5,WI-V1.5.2.4731 Firebird 1.5/tcp (PCRORO)/P10", version.toString());
     }
@@ -91,6 +95,7 @@ class GDSServerVersionTest {
         assertEquals("WI-V2.1.3.18185", version.getFullVersion());
         assertEquals(10, version.getProtocolVersion());
         assertFalse(version.isWireEncryptionUsed());
+        assertFalse(version.isWireEncryptionDualKey());
         assertFalse(version.isWireCompressionUsed());
         assertEquals("WI-V2.1.3.18185 Firebird 2.1,WI-V2.1.3.18185 Firebird 2.1/tcp (Ramona)/P10", version.toString());
     }
@@ -110,6 +115,7 @@ class GDSServerVersionTest {
         assertEquals("WI-V3.0.2.32703", version.getFullVersion());
         assertEquals(13, version.getProtocolVersion());
         assertTrue(version.isWireEncryptionUsed());
+        assertFalse(version.isWireEncryptionDualKey());
         assertFalse(version.isWireCompressionUsed());
         assertEquals(
                 "WI-V3.0.2.32703 Firebird 3.0,WI-V3.0.2.32703 Firebird 3.0/tcp (Ramona)/P13:C", version.toString());
@@ -132,9 +138,32 @@ class GDSServerVersionTest {
         assertEquals("WI-V3.0.2.32703", version.getFullVersion());
         assertEquals(13, version.getProtocolVersion());
         assertTrue(version.isWireEncryptionUsed());
+        assertFalse(version.isWireEncryptionDualKey());
         assertTrue(version.isWireCompressionUsed());
         assertEquals(
                 "WI-V3.0.2.32703 Firebird 3.0,WI-V3.0.2.32703 Firebird 3.0/tcp (Ramona)/P13:CZ", version.toString());
+    }
+
+    @Test
+    void testParse505Snapshot_withDualKeyEncryption() throws Exception {
+        var version = GDSServerVersion.parseRawVersion(TEST_VERSION_505_SNAPSHOT);
+
+        assertEquals("LI", version.getPlatform());
+        assertEquals("V", version.getType());
+        assertEquals(5, version.getMajorVersion());
+        assertEquals(0, version.getMinorVersion());
+        assertEquals(5, version.getVariant());
+        assertEquals(2084, version.getBuildNumber());
+        assertEquals("Firebird 5.0 93fe8c2", version.getServerName());
+        assertEquals("LI-V5.0.5.2084 Firebird 5.0 93fe8c2/tcp (a4e426b8ffac)/P19:Cd", version.getExtendedServerName());
+        assertEquals("LI-V5.0.5.2084", version.getFullVersion());
+        assertEquals(19, version.getProtocolVersion());
+        assertTrue(version.isWireEncryptionUsed());
+        assertTrue(version.isWireEncryptionDualKey());
+        assertFalse(version.isWireCompressionUsed());
+        assertEquals(
+                "LI-V5.0.5.2084 Firebird 5.0 93fe8c2,LI-V5.0.5.2084 Firebird 5.0 93fe8c2/tcp (a4e426b8ffac)/P19:Cd",
+                version.toString());
     }
 
     @Test

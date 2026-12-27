@@ -42,24 +42,27 @@ public final class KnownServerKey {
     private final String keyType;
     private final List<String> plugins;
     private final Map<String, byte[]> specificData;
+    private final int wireCryptVersion;
 
-    private KnownServerKey(String keyType, List<String> plugins, Map<String, byte[]> specificData) {
+    private KnownServerKey(String keyType, List<String> plugins, Map<String, byte[]> specificData,
+            int wireCryptVersion) {
         this.keyType = requireNonNull(keyType, "keyType");
         this.plugins = List.copyOf(requireNonNull(plugins, "plugins"));
         this.specificData = specificData == null || specificData.isEmpty()
                 ? emptyMap()
                 : unmodifiableMap(specificData);
+        this.wireCryptVersion = wireCryptVersion;
     }
 
-    public KnownServerKey(String keyType, String plugins, Map<String, byte[]> specificData) {
-        this(keyType, Arrays.asList(CRYPT_PLUGIN_LIST_SPLIT.split(plugins)), specificData);
+    public KnownServerKey(String keyType, String plugins, Map<String, byte[]> specificData, int wireCryptVersion) {
+        this(keyType, Arrays.asList(CRYPT_PLUGIN_LIST_SPLIT.split(plugins)), specificData, wireCryptVersion);
     }
 
     public List<PluginSpecificData> getPluginSpecificData() {
         List<PluginSpecificData> pluginSpecificData = new ArrayList<>(plugins.size());
         for (String plugin : plugins) {
             EncryptionIdentifier identifier = new EncryptionIdentifier(keyType, plugin);
-            pluginSpecificData.add(new PluginSpecificData(identifier, specificData.get(plugin)));
+            pluginSpecificData.add(new PluginSpecificData(identifier, specificData.get(plugin), wireCryptVersion));
         }
         return pluginSpecificData;
     }
@@ -77,10 +80,13 @@ public final class KnownServerKey {
      *         encryption identifier
      * @param specificData
      *         plugin specific data (can be {@code null})
-     * @since 5
+     * @param wireCryptVersion
+     *         wire crypt version
+     * @since 6.0.8
      */
     @SuppressWarnings("java:S6218")
-    public record PluginSpecificData(EncryptionIdentifier encryptionIdentifier, byte[] specificData) {
+    public record PluginSpecificData(EncryptionIdentifier encryptionIdentifier, byte[] specificData,
+            int wireCryptVersion) {
 
         public PluginSpecificData {
             requireNonNull(encryptionIdentifier, "encryptionIdentifier");
