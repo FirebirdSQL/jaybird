@@ -1538,6 +1538,8 @@ If you run into problems, you can revert to "`version 1`" of the wire encryption
 This is a temporary workaround, so make sure to address the underlying problem;
 it will not be available in Jaybird 7.
 
+See also https://github.com/FirebirdSQL/jaybird/blob/master/devdoc/jdp/jdp-2026-09-dual-key-wire-encryption.adoc[jdp-2026-09: Dual-key wire encryption].
+
 [#other-fixes-and-changes]
 === Other fixes and changes
 
