@@ -38,7 +38,7 @@ enum SymmetricDirection {
     byte[] deriveKey(int wireCryptVersion, byte[] sessionKey) {
         if (wireCryptVersion < WIRECRYPT_VERSION2) return sessionKey;
         try {
-            var digest = MessageDigest.getInstance("SHA256");
+            MessageDigest digest = MessageDigest.getInstance("SHA256");
             digest.update(v2Salt.getBytes(StandardCharsets.ISO_8859_1));
             return digest.digest(sessionKey);
         } catch (NoSuchAlgorithmException e) {

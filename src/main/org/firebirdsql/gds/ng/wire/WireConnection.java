@@ -453,7 +453,7 @@ public abstract class WireConnection<T extends IAttachProperties<T>, C extends F
     }
 
     void addServerKeys(byte[] serverKeys) throws SQLException {
-        final var newKeys = new ClumpletReader(ClumpletReader.Kind.UnTagged, serverKeys);
+        final ClumpletReader newKeys = new ClumpletReader(ClumpletReader.Kind.UnTagged, serverKeys);
         for (newKeys.rewind(); !newKeys.isEof(); newKeys.moveNext()) {
             addServerKey(newKeys);
         }

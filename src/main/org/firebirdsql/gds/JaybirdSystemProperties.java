@@ -63,7 +63,7 @@ public final class JaybirdSystemProperties {
     /**
      * @deprecated will be removed in Jaybird 7 without replacement
      */
-    @Deprecated(since = "6.0.8", forRemoval = true)
+    @Deprecated
     public static final String ENABLE_WIRE_ENCRYPTION_V2 = WIRE_PREFIX + "enableWireEncryptionV2";
 
     private JaybirdSystemProperties() {
