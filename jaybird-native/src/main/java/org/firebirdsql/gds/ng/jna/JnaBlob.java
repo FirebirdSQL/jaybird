@@ -256,8 +256,8 @@ public class JnaBlob extends AbstractFbBlob implements FbBlob, DatabaseListener 
             int count = 0;
             if (off == 0) {
                 // no additional buffer allocation needed, so we can send with max segment size
-                count = Math.min(len, getMaximumSegmentSize());
-                clientLibrary.isc_put_segment(statusVector, getJnaHandle(), count & 0xFFFF, b);
+                count = Math.min(len, getMaximumSegmentSize()) & 0xFFFF;
+                clientLibrary.isc_put_segment(statusVector, getJnaHandle(), count, b);
                 processStatusVector();
                 if (count == len) {
                     // put complete
@@ -266,11 +266,11 @@ public class JnaBlob extends AbstractFbBlob implements FbBlob, DatabaseListener 
             }
 
             byte[] segmentBuffer =
-                    new byte[Math.min(len - count, Math.min(getBlobBufferSize(), getMaximumSegmentSize()))];
+                    new byte[Math.min(len - count, Math.min(getBlobBufferSize(), getMaximumSegmentSize())) & 0xFFFF];
             while (count < len) {
                 int segmentLength = Math.min(len - count, segmentBuffer.length);
                 System.arraycopy(b, off + count, segmentBuffer, 0, segmentLength);
-                clientLibrary.isc_put_segment(statusVector, getJnaHandle(), segmentLength & 0xFFFF, segmentBuffer);
+                clientLibrary.isc_put_segment(statusVector, getJnaHandle(), segmentLength, segmentBuffer);
                 processStatusVector();
                 count += segmentLength;
             }
