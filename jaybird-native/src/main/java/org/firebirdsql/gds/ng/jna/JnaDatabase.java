@@ -343,6 +343,13 @@ public class JnaDatabase extends AbstractFbDatabase<JnaDatabaseConnection>
             }
 
             final byte[] statementArray = getEncoding().encodeToCharset(statementText);
+            if (statementArray.length > JnaDatabase.MAX_STATEMENT_LENGTH) {
+                // TODO Maybe this also supports longer statement text with nul-termination?
+                throw FbExceptionBuilder.forException(JaybirdErrorCodes.jb_maxStatementLengthExceeded)
+                        .messageParameter(JnaDatabase.MAX_STATEMENT_LENGTH)
+                        .messageParameter(statementArray.length)
+                        .toSQLException();
+            }
             try (LockCloseable ignored = withLock()) {
                 clientLibrary.isc_dsql_execute_immediate(statusVector, handle,
                         transaction != null ? ((JnaTransaction) transaction).getJnaHandle() : new IntByReference(),
