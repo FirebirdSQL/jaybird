@@ -183,7 +183,7 @@ public class JnaStatement extends AbstractFbStatement {
             final XSQLDA tempXSqlDa = new XSQLDA();
             tempXSqlDa.setAutoRead(false);
             clientLibrary.isc_dsql_prepare(statusVector, getTransaction().getJnaHandle(), handle,
-                    useNulTerminated ? 0 : (short) statementArray.length, statementArray,
+                    useNulTerminated ? 0 : statementArray.length & 0xFFFF, statementArray,
                     db.getConnectionDialect(), tempXSqlDa);
             processStatusVector();
 
@@ -431,14 +431,15 @@ public class JnaStatement extends AbstractFbStatement {
 
     @Override
     public byte[] getSqlInfo(byte[] requestItems, int bufferLength) throws SQLException {
+        bufferLength = bufferLength & 0xFFFF;
         try {
             final ByteBuffer responseBuffer = ByteBuffer.allocateDirect(bufferLength);
 
             try (LockCloseable ignored = withLock()) {
                 checkStatementValid();
                 clientLibrary.isc_dsql_sql_info(statusVector, handle,
-                        (short) requestItems.length, requestItems,
-                        (short) bufferLength, responseBuffer);
+                        requestItems.length & 0xFFFF, requestItems,
+                        bufferLength, responseBuffer);
                 processStatusVector();
             }
 

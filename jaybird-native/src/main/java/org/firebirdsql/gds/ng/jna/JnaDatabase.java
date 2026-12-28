@@ -245,7 +245,7 @@ public class JnaDatabase extends AbstractFbDatabase<JnaDatabaseConnection>
             byte[] statementArray = getEncoding().encodeToCharset(statementText);
             try (LockCloseable ignored = withLock()) {
                 clientLibrary.isc_dsql_execute_immediate(statusVector, handle, transactionHandle,
-                        (short) statementArray.length, statementArray, getConnectionDialect(), null);
+                        statementArray.length & 0xFFF, statementArray, getConnectionDialect(), null);
                 processStatusVector();
 
                 var transaction = new JnaTransaction(this, transactionHandle, TransactionState.ACTIVE);
@@ -350,7 +350,7 @@ public class JnaDatabase extends AbstractFbDatabase<JnaDatabaseConnection>
             try (LockCloseable ignored = withLock()) {
                 clientLibrary.isc_dsql_execute_immediate(statusVector, handle,
                         transaction != null ? ((JnaTransaction) transaction).getJnaHandle() : new IntByReference(),
-                        (short) statementArray.length, statementArray, getConnectionDialect(), null);
+                        statementArray.length & 0xFFFF, statementArray, getConnectionDialect(), null);
                 processStatusVector();
 
                 if (!isAttached()) {
