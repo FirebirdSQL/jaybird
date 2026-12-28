@@ -52,7 +52,7 @@ public class JnaDatabase extends AbstractFbDatabase<JnaDatabaseConnection>
 
     private static final ParameterConverter<JnaDatabaseConnection, ?> PARAMETER_CONVERTER = new JnaParameterConverter();
     public static final int STATUS_VECTOR_SIZE = 20;
-    public static final int MAX_STATEMENT_LENGTH = 64 * 1024;
+    public static final int MAX_STATEMENT_LENGTH = 64 * 1024 - 1;
 
     private final FbClientLibrary clientLibrary;
     private final Set<FbClientFeature> clientFeatures;
