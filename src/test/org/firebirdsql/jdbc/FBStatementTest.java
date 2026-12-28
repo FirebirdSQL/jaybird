@@ -42,6 +42,8 @@ import static org.firebirdsql.common.FBTestProperties.getConnectionViaDriverMana
 import static org.firebirdsql.common.FBTestProperties.getDefaultPropertiesForConnection;
 import static org.firebirdsql.common.FBTestProperties.getDefaultSupportInfo;
 import static org.firebirdsql.common.FBTestProperties.getUrl;
+import static org.firebirdsql.common.assertions.ResultSetAssertions.assertNextRow;
+import static org.firebirdsql.common.assertions.ResultSetAssertions.assertNoNextRow;
 import static org.firebirdsql.common.assertions.SQLExceptionAssertions.assertThrowsFbStatementClosed;
 import static org.firebirdsql.common.matchers.GdsTypeMatchers.isOtherNativeType;
 import static org.firebirdsql.common.matchers.MatcherAssume.assumeThat;
@@ -1057,6 +1059,27 @@ class FBStatementTest {
             assertEquals(text32kb, rs.getString(1));
             assertTrue(rs.next(), "expected row");
             assertEquals(text32kb, rs.getString(1));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = { 64 * 1024 - 2, 64 * 1024 - 1, 64 * 1024, 64 * 1024 + 1})
+    void statementTextLengthBoundary(int length) throws Exception {
+        if (length > 64 * 1024 - 1) {
+            assumeTrue(getDefaultSupportInfo().supportsStatementTextLongerThan64K(),
+                    "requires long statement text support");
+        }
+        final String templateStatement = "select 'found row' from /*%s*/ RDB$DATABASE";
+        char[] symbols = new char[length - templateStatement.length() + 2];
+        Arrays.fill(symbols, 'X');
+        String filler = new String(symbols);
+        String statement = String.format(templateStatement, filler);
+
+        try (Statement stmt = con.createStatement();
+             ResultSet rs = stmt.executeQuery(statement)) {
+            assertNextRow(rs);
+            assertEquals("found row", rs.getString(1));
+            assertNoNextRow(rs);
         }
     }
 

@@ -55,7 +55,10 @@ public class JnaDatabase extends AbstractFbDatabase<JnaDatabaseConnection>
 
     private static final ParameterConverter<JnaDatabaseConnection, ?> PARAMETER_CONVERTER = new JnaParameterConverter();
     public static final int STATUS_VECTOR_SIZE = 20;
-    public static final int MAX_STATEMENT_LENGTH = 64 * 1024;
+    /**
+     * Maximum statement length for Firebird 2.5 and older or when using fbclient of Firebird 2.5 and older.
+     */
+    public static final int MAX_STATEMENT_LENGTH = 64 * 1024 - 1;
 
     private final FbClientLibrary clientLibrary;
     private final Set<FbClientFeature> clientFeatures;
@@ -348,10 +351,17 @@ public class JnaDatabase extends AbstractFbDatabase<JnaDatabaseConnection>
             }
 
             final byte[] statementArray = getEncoding().encodeToCharset(statementText);
+            if (statementArray.length > JnaDatabase.MAX_STATEMENT_LENGTH) {
+                // TODO Maybe this also supports longer statement text with nul-termination?
+                throw FbExceptionBuilder.forException(JaybirdErrorCodes.jb_maxStatementLengthExceeded)
+                        .messageParameter(JnaDatabase.MAX_STATEMENT_LENGTH)
+                        .messageParameter(statementArray.length)
+                        .toSQLException();
+            }
             try (LockCloseable ignored = withLock()) {
                 clientLibrary.isc_dsql_execute_immediate(statusVector, handle,
                         transaction != null ? ((JnaTransaction) transaction).getJnaHandle() : new IntByReference(),
-                        (short) statementArray.length, statementArray, getConnectionDialect(), null);
+                        statementArray.length & 0xFFFF, statementArray, getConnectionDialect(), null);
                 processStatusVector();
 
                 if (!isAttached()) {

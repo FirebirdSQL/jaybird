@@ -41,6 +41,11 @@ If you use Java 17 or higher, we recommend upgrading to https://firebirdsql.org/
 
 The following has been changed or fixed since Jaybird 5.0.12:
 
+* Fixed: Native and embedded, especially on macOS aarch64, may fail or crash for lengths longer than 32767 due to sign-extension handling in libff (used by JNA)  (issue:[971])
++
+An issue with preparing a statement of exactly 65536 bytes on native or embedded was also fixed.
++
+This fix was backported from Jaybird 6.0.8.
 * Improvement: added support for dual-key wire encryption for Firebird 3.0.15, 4.0.8, and 5.0.5 (issue:[973])
 +
 This fix was backported from Jaybird 6.0.8.
