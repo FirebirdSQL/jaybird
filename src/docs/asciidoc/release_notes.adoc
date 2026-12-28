@@ -45,7 +45,9 @@ The following was fixed or changed since Jaybird 6.0.7:
 We only listed resources required by Jaybird, and did not extensively test for Graal compatibility.
 It's possible additional configuration or changes are needed.
 Pull requests or issues identifying further changes needed are always welcome.
-* Fixed: Writing blobs on macOS with native or embedded may fail or crash if segment is larger than 32767 (issue:[970])
+* Fixed: Native and embedded, especially on macOS aarch64, may fail or crash for lengths longer than 32767 due to sign-extension handling in libff (used by JNA)  (issue:[970])
++
+An issue with preparing a statement of exactly 65536 bytes on native or embedded was also fixed.
 * Improvement: added support for dual-key wire encryption for Firebird 3.0.15, 4.0.8, and 5.0.5 (issue:[973])
 +
 See also <<dual-key-wire-crypt>>.
