@@ -87,6 +87,7 @@ public final class JnaService extends AbstractFbService<JnaServiceConnection> im
     @Override
     public byte[] getServiceInfo(ServiceParameterBuffer serviceParameterBuffer,
             ServiceRequestBuffer serviceRequestBuffer, int maxBufferLength) throws SQLException {
+        maxBufferLength = maxBufferLength & 0xFFFF;
         try {
             final byte[] serviceParameterBufferBytes = serviceParameterBuffer == null ? null
                     : serviceParameterBuffer.toBytes();
@@ -99,7 +100,7 @@ public final class JnaService extends AbstractFbService<JnaServiceConnection> im
                         serviceParameterBufferBytes,
                         serviceRequestBufferBytes != null ? serviceRequestBufferBytes.length & 0xFFFF : 0,
                         serviceRequestBufferBytes,
-                        maxBufferLength & 0xFFFF, responseBuffer);
+                        maxBufferLength, responseBuffer);
                 processStatusVector();
             }
             byte[] responseArray = new byte[maxBufferLength];

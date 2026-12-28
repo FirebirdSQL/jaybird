@@ -147,11 +147,14 @@ public class JnaTransaction extends AbstractFbTransaction {
 
     @Override
     public byte[] getTransactionInfo(byte[] requestItems, int maxBufferLength) throws SQLException {
+        maxBufferLength = maxBufferLength & 0x7FFF;
         try {
             final ByteBuffer responseBuffer = ByteBuffer.allocateDirect(maxBufferLength);
             try (LockCloseable ignored = withLock()) {
                 checkDbAttached();
-                clientLibrary.isc_transaction_info(statusVector, handle, (short) requestItems.length, requestItems,
+                // NOTE: SSHORT in API, ensuring we don't attempt to send values greater than 0x7FFF
+                clientLibrary.isc_transaction_info(statusVector, handle,
+                        (short) (requestItems.length & 0x7FFF), requestItems,
                         (short) maxBufferLength, responseBuffer);
                 processStatusVector();
             }

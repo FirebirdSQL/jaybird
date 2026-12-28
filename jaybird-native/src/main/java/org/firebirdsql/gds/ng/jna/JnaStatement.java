@@ -437,6 +437,7 @@ public class JnaStatement extends AbstractFbStatement {
 
             try (LockCloseable ignored = withLock()) {
                 checkStatementValid();
+                // NOTE: lengths are SSHORT in fbclient API, but are handled as USHORT in implementation
                 clientLibrary.isc_dsql_sql_info(statusVector, handle,
                         requestItems.length & 0xFFFF, requestItems,
                         bufferLength, responseBuffer);

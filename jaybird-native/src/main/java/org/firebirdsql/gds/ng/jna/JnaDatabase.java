@@ -52,6 +52,9 @@ public class JnaDatabase extends AbstractFbDatabase<JnaDatabaseConnection>
 
     private static final ParameterConverter<JnaDatabaseConnection, ?> PARAMETER_CONVERTER = new JnaParameterConverter();
     public static final int STATUS_VECTOR_SIZE = 20;
+    /**
+     * Maximum statement length for Firebird 2.5 and older or when using fbclient of Firebird 2.5 and older.
+     */
     public static final int MAX_STATEMENT_LENGTH = 64 * 1024 - 1;
 
     private final FbClientLibrary clientLibrary;
