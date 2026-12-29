@@ -238,6 +238,12 @@ public class JnaDatabase extends AbstractFbDatabase<JnaDatabaseConnection>
             checkAttached();
             var transactionHandle = new IntByReference(0);
             byte[] statementArray = getEncoding().encodeToCharset(statementText);
+            if (statementArray.length > JnaDatabase.MAX_STATEMENT_LENGTH) {
+                throw FbExceptionBuilder.forException(JaybirdErrorCodes.jb_maxStatementLengthExceeded)
+                        .messageParameter(JnaDatabase.MAX_STATEMENT_LENGTH)
+                        .messageParameter(statementArray.length)
+                        .toSQLException();
+            }
             try (LockCloseable ignored = withLock()) {
                 clientLibrary.isc_dsql_execute_immediate(statusVector, handle, transactionHandle,
                         statementArray.length & 0xFFFF, statementArray, getConnectionDialect(), null);
