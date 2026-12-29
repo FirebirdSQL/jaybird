@@ -3,11 +3,7 @@
 
 name: REUSE Compliance Check
 
-on:
-  push:
-    branches: ['**']
-  pull_request:
-    branches: ['**']
+on: [push, pull_request]
 
 permissions:
   contents: read
