@@ -16,21 +16,21 @@ jobs:
         buildProfile: [ 17 ]
         testProfile: [ 17, 21, 25, 27 ]
         firebird: [ '5.0.5' ]
-        runner: [ 'ubuntu-latest' ]
         canFail: [ false ]
         include:
           - buildProfile: 17
             testProfile: 17
             firebird: '3.0.15'
-            runner: 'ubuntu-latest'
             canFail: false
           - buildProfile: 17
             testProfile: 17
             firebird: '4.0.8'
-            runner: 'ubuntu-latest'
             canFail: false
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.canFail }}
+    env:
+      DB_DIR: /var/lib/firebird/data
+      MAPPED_DB_DIR: /home/runner/docker-volumes/firebird-data
     services:
       firebird:
         image: firebirdsql/firebird:${{ matrix.firebird }}
@@ -68,16 +68,74 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
       - name: Build and test with Gradle (PURE_JAVA)
-        run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=PURE_JAVA -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Dtest.db.mapped=/home/runner/docker-volumes/firebird-data -Ptest.event.available=true
+        run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=PURE_JAVA -Ptest.dbondocker=true -Ptest.db.dir=${{ env.DB_DIR }} -Dtest.db.mapped=${{ env.MAPPED_DB_DIR }} -Ptest.event.available=true
       - name: Uninstall Ubuntu Firebird 4.0 client library
         run: sudo apt remove firebird4.0-common
       - name: Test with Gradle (NATIVE)
-        run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=NATIVE -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Dtest.db.mapped=/home/runner/docker-volumes/tmp/firebird-data -Ptest.event.available=true
+        run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=NATIVE -Ptest.dbondocker=true -Ptest.db.dir=${{ env.DB_DIR }} -Dtest.db.mapped=${{ env.MAPPED_DB_DIR }} -Ptest.event.available=true
       - name: Store Report Artifact
         uses: actions/upload-artifact@v7
         if: always()
         with:
           name: report-artifacts-${{ matrix.buildProfile }}-${{ matrix.testProfile }}-${{ matrix.firebird }}
-          path: build/reports
+          path: |
+            build/reports
+            hs_err_pid*.log
+          compression-level: 9
+          retention-days: 7
+  # Although not directly copied, the following was inspired by an AI generated patch provided by hfrahmann in https://github.com/FirebirdSQL/jaybird/issues/970#issuecomment-7491597066
+  test-macos-native:
+    strategy:
+      matrix:
+        firebird: [ '5.0.5' ]
+        include:
+          - firebird: '5.0.5'
+            fbPackage: 'https://github.com/FirebirdSQL/firebird/releases/download/v5.0.5/Firebird-5.0.5.2084-0-macos-arm64.pkg'
+            fbSha256: 'a6dbf37d5b765f7b1b75f38a850ee143033794e081e91ee84d5b7af16869221c'
+    runs-on: macos-latest
+    env:
+      FB_FRAMEWORK: '/Library/Frameworks/Firebird.framework'
+      TEST_DB_DIR: '/tmp/jaybird-test-db'
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup Firebird ${{ matrix.firebird }}
+        run: |
+          curl -fL -o firebird.pkg "${{ matrix.fbPackage }}"
+          shasum -a 256 -c <<< '${{ matrix.fbSha256 }} *firebird.pkg'
+          sudo mkdir -p /tmp/firebird
+          sudo installer -pkg firebird.pkg -target /
+          # Configuration
+          echo "AuthServer = Srp256,Srp,Legacy_Auth,Srp224,Srp384,Srp512" | sudo tee -a "${{ env.FB_FRAMEWORK }}/Resources/firebird.conf"
+          echo "UserManager = Srp,Legacy_UserManager" | sudo tee -a "${{ env.FB_FRAMEWORK }}/Resources/firebird.conf"
+          echo "WireCrypt = Enabled" | sudo tee -a "${{ env.FB_FRAMEWORK }}/Resources/firebird.conf"
+          echo "TcpRemoteBufferSize = 32767" | sudo tee -a "${{ env.FB_FRAMEWORK }}/Resources/firebird.conf"
+          # Restart
+          sudo launchctl unload /Library/LaunchDaemons/org.firebird.gds.plist || true
+          sudo launchctl load /Library/LaunchDaemons/org.firebird.gds.plist || true
+          # Create test database directory
+          sudo mkdir -p "$TEST_DB_DIR"
+          sudo chmod 777 "$TEST_DB_DIR"
+          sudo chmod 777 /tmp/firebird
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: 25
+          distribution: 'temurin'
+          cache-jdk: true
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+      - name: Test with Gradle (NATIVE)
+        run: |
+          ./gradlew test -Ptest.gds_type=NATIVE -Ptest.db.dir=${{ env.TEST_DB_DIR }} -Ptest.jna.library.path=${{ env.FB_FRAMEWORK }}/Libraries
+      - name: Store Report Artifact
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report-artifacts-macos-native
+          path: |
+            build/reports
+            hs_err_pid*.log
           compression-level: 9
           retention-days: 7

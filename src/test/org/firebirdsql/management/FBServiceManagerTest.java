@@ -118,17 +118,19 @@ class FBServiceManagerTest {
                     urlFormats.add("//%1$s/");
                 }
                 urlFormats.add("//%1$s/%3$s");
-                if (localhost) {
+                if (localhost && !isMacOsNativeOnGitHub()) {
                     // no hostname + port:
                     urlFormats.add("%3$s");
                 }
-                if (isOtherNativeType().matches(gdsTypeName) && supportsNamelessServiceManager) {
+                if (isOtherNativeType().matches(gdsTypeName)
+                        && supportsNamelessServiceManager
+                        && !isMacOsNativeOnGitHub()) {
                     urlFormats.add("%1$s");
                 }
             }
 
             if (isOtherNativeType().matches(gdsTypeName)) {
-                if (supportsNamelessServiceManager) {
+                if (supportsNamelessServiceManager && !isMacOsNativeOnGitHub()) {
                     urlFormats.add("%1$s/%2$d");
                 }
                 final boolean supportsNativeModernUrls = supportsNativeModernUrls();
@@ -177,6 +179,20 @@ class FBServiceManagerTest {
 
     private static boolean isWindowsSystem() {
         return System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
+    }
+
+    private static boolean isMacOsSystem() {
+        String osName = System.getProperty("os.name");
+        return osName.startsWith("Mac") || osName.startsWith("Darwin");
+    }
+
+    // Workaround for GitHub macOS NATIVE test using server library, which means it might try embedded instead, which
+    // causes errors due to permissions
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
+    private static boolean isMacOsNativeOnGitHub() {
+        return isOtherNativeType().matches(GDS_TYPE)
+                && isMacOsSystem()
+                && "true".equals(System.getenv("GITHUB_ACTIONS"));
     }
 
     @ParameterizedTest

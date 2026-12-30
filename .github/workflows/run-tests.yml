@@ -16,22 +16,25 @@ jobs:
         buildProfile: [ 17, 25 ]
         testProfile: [ 17, 21, 25, 27 ]
         firebird: [ '5.0.5' ]
-        runner: [ 'ubuntu-latest' ]
         canFail: [ false ]
         include:
           # Test with Firebird 6 snapshot
           - buildProfile: 17
             testProfile: 17
             firebird: '6-snapshot'
-            runner: 'ubuntu-latest'
             canFail: true
         exclude:
           - buildProfile: 25
             testProfile: 17
           - buildProfile: 25
             testProfile: 21
-    runs-on: ${{ matrix.runner }}
+          - buildProfile: 25
+            testProfile: 27
+    runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.canFail }}
+    env:
+      DB_DIR: /var/lib/firebird/data
+      MAPPED_DB_DIR: /home/runner/docker-volumes/firebird-data
     services:
       firebird:
         image: firebirdsql/firebird:${{ matrix.firebird }}
@@ -69,18 +72,20 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
       - name: Build and test with Gradle (PURE_JAVA)
-        run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=PURE_JAVA -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Dtest.db.mapped=/home/runner/docker-volumes/firebird-data -Ptest.event.available=true
+        run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=PURE_JAVA -Ptest.dbondocker=true -Ptest.db.dir=${{ env.DB_DIR }} -Dtest.db.mapped=${{ env.MAPPED_DB_DIR }} -Ptest.event.available=true
       - name: Uninstall Ubuntu Firebird 4.0 client library
         if: ${{ matrix.buildProfile == '25' && matrix.testProfile == '25' && matrix.firebird != '6-snapshot' }}
         run: sudo apt remove firebird4.0-common
       - name: Test with Gradle (NATIVE)
         if: ${{ matrix.buildProfile == '25' && matrix.testProfile == '25' && matrix.firebird != '6-snapshot' }}
-        run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=NATIVE -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Dtest.db.mapped=/home/runner/docker-volumes/tmp/firebird-data -Ptest.event.available=true
+        run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=NATIVE -Ptest.dbondocker=true -Ptest.db.dir=${{ env.DB_DIR }} -Dtest.db.mapped=${{ env.MAPPED_DB_DIR }} -Ptest.event.available=true
       - name: Store Report Artifact
         uses: actions/upload-artifact@v7
         if: always()
         with:
           name: report-artifacts-${{ matrix.buildProfile }}-${{ matrix.testProfile }}-${{ matrix.firebird }}
-          path: build/reports
+          path: |
+            build/reports
+            hs_err_pid*.log
           compression-level: 9
           retention-days: 7
