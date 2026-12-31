@@ -34,6 +34,7 @@ jobs:
         image: firebirdsql/firebird:${{ matrix.firebird }}
         env:
           FIREBIRD_ROOT_PASSWORD: masterkey
+          FIREBIRD_USE_LEGACY_AUTH: true
           FIREBIRD_CONF_AuthServer: Srp256,Srp,Legacy_Auth,Srp224,Srp384,Srp512
           FIREBIRD_CONF_UserManager: Srp,Legacy_UserManager
           FIREBIRD_CONF_WireCrypt: Enabled
