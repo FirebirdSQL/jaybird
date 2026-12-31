@@ -26,20 +26,28 @@ jobs:
             testProfile: 8
     runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.canFail }}
-    steps:
-      - name: Login to Docker Hub
-        # PRs from forks don't have access to the secrets, skip Docker login and hope we don't hit the rate limit
-        if: ${{ !github.event.pull_request.head.repo.fork }}
-        uses: docker/login-action@v4
-        with:
+    services:
+      firebird:
+        image: firebirdsql/firebird:${{ matrix.firebird }}
+        env:
+          FIREBIRD_ROOT_PASSWORD: masterkey
+          FIREBIRD_USE_LEGACY_AUTH: true
+          FIREBIRD_CONF_AuthServer: Srp256,Srp,Legacy_Auth,Srp224,Srp384,Srp512
+          FIREBIRD_CONF_UserManager: Srp,Legacy_UserManager
+          FIREBIRD_CONF_WireCrypt: Enabled
+          FIREBIRD_CONF_TcpRemoteBufferSize: 32767
+          FIREBIRD_CONF_RemoteAuxPort: 3051
+          FIREBIRD_CONF_DatabaseAccess: Restrict /var/lib/firebird/data
+          FIREBIRD_CONF_ExternalFileAccess: Restrict /var/lib/firebird/data
+        volumes:
+          - /home/runner/docker-volumes/firebird-data:/var/lib/firebird/data
+        ports:
+          - 3050:3050
+          - 3051:3051
+        credentials:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Setup Firebird ${{ matrix.firebird }}
-        uses: juarezr/firebirdsql-github-action@v2.3.0
-        with:
-          version: ${{ matrix.firebird }}
-          firebird_root_password: 'masterkey'
-          firebird_conf: 'WireCrypt=Enabled,AuthServer=Srp256;Srp;Legacy_Auth;Srp224;Srp384;Srp512,UserManager=Srp;Legacy_UserManager'
+    steps:
       - uses: actions/checkout@v7
       - name: Set up Java ${{ matrix.buildProfile }} (build) and ${{ matrix.testProfile }} (test)
         uses: actions/setup-java@v6
