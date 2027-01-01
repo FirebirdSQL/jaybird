@@ -569,7 +569,7 @@ class FBConnectionTest {
             case REQUIRED:
                 assertTrue(encryptionUsed, "Expected wire encryption to be used for wireCrypt=" + wireCrypt);
                 assertEquals(supportInfo.supportsDualKeyWireEncryption(), serverVersion.isWireEncryptionDualKey(),
-                        "Unexpected value for wireEncryptionDualKey");
+                        "Unexpected value for wireEncryptionDualKey: " + serverVersion);
                 break;
             case DISABLED:
                 assertFalse(encryptionUsed, "Expected wire encryption not to be used for wireCrypt=" + wireCrypt);
