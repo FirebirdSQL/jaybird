@@ -34,12 +34,12 @@ enum SymmetricDirection {
     byte[] deriveKey(int wireCryptVersion, byte[] sessionKey) {
         if (wireCryptVersion < WIRECRYPT_VERSION2) return sessionKey;
         try {
-            var digest = MessageDigest.getInstance("SHA256");
+            var digest = MessageDigest.getInstance("SHA-256");
             digest.update(v2Salt.getBytes(StandardCharsets.ISO_8859_1));
             return digest.digest(sessionKey);
         } catch (NoSuchAlgorithmException e) {
             // Should not happen in practice
-            throw new IllegalStateException("Cannot produce a SHA256 hash", e);
+            throw new IllegalStateException("Cannot produce a SHA-256 hash", e);
         }
     }
 
