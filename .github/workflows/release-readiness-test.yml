@@ -19,10 +19,16 @@ jobs:
         runner: [ 'ubuntu-latest' ]
         canFail: [ false ]
         include:
-          - testProfile: 17
+          - buildProfile: 17
+            testProfile: 17
             firebird: '3.0.15'
-          - testProfile: 17
+            runner: 'ubuntu-latest'
+            canFail: false
+          - buildProfile: 17
+            testProfile: 17
             firebird: '4.0.8'
+            runner: 'ubuntu-latest'
+            canFail: false
     runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.canFail }}
     services:
