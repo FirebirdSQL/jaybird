@@ -10,7 +10,7 @@ jobs:
       matrix:
         buildProfile: [ 8, 11 ]
         testProfile: [ 8, 11, 17 ]
-        firebird: [ '5.0.4' ]
+        firebird: [ '5.0.5' ]
         canFail: [ false ]
 #        include:
 #          - buildProfile: 11
