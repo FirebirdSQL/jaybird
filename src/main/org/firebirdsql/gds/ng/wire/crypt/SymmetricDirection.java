@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Mark Rotteveel
+// SPDX-FileCopyrightText: Copyright 2026-2027 Mark Rotteveel
 // SPDX-License-Identifier: LGPL-2.1-or-later
 package org.firebirdsql.gds.ng.wire.crypt;
 

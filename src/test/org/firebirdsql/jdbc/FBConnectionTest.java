@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Copyright 2004-2011 Roman Rokytskyy
-// SPDX-FileCopyrightText: Copyright 2011-2026 Mark Rotteveel
+// SPDX-FileCopyrightText: Copyright 2011-2027 Mark Rotteveel
 // SPDX-License-Identifier: LGPL-2.1-or-later
 package org.firebirdsql.jdbc;
 
