@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright 2022-2026 Mark Rotteveel
+# SPDX-FileCopyrightText: Copyright 2022-2027 Mark Rotteveel
 # SPDX-License-Identifier: LGPL-2.1-or-later
 name: run-tests
 on: [push,pull_request]
@@ -12,7 +12,7 @@ jobs:
       matrix:
         buildProfile: [ 17, 25 ]
         testProfile: [ 17, 21, 25, 27 ]
-        firebird: [ '5.0.4' ]
+        firebird: [ '5.0.5' ]
         runner: [ 'ubuntu-latest' ]
         canFail: [ false ]
         include:
