@@ -122,8 +122,9 @@ dependencies {
         testJavaagent("org.mockito:mockito-core:$mockito")
     }
     testImplementation "org.mockito:mockito-junit-jupiter:$mockito"
-    // Uncomment to be able to run tests with type NATIVE without fbclient on your system (does not work for Embedded)
-    //testRuntimeOnly 'org.firebirdsql.jdbc:fbclient:5.0.4.0'
+    if (!project.hasProperty('test.jna.library.path')) {
+        testRuntimeOnly 'org.firebirdsql.jdbc:fbclient:5.0.5.0'
+    }
 
     asciidoctorExt 'org.firebirdsql.asciidoctor:canonical-link:1.1'
     asciidoctorExt 'org.firebirdsql.asciidoctor:issue-macro:1.1'
