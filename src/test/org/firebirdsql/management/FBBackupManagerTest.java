@@ -2,7 +2,7 @@
  SPDX-FileCopyrightText: Copyright 2004-2006 Roman Rokytskyy
  SPDX-FileCopyrightText: Copyright 2004-2005 Steven Jardine
  SPDX-FileCopyrightText: Copyright 2005 Gabriel Reid
- SPDX-FileCopyrightText: Copyright 2012-2026 Mark Rotteveel
+ SPDX-FileCopyrightText: Copyright 2012-2027 Mark Rotteveel
  SPDX-License-Identifier: LGPL-2.1-or-later
 */
 package org.firebirdsql.management;
@@ -392,6 +392,8 @@ class FBBackupManagerTest {
             """)
     void testIncludeAndSkipData(String backupSkipData, String backupIncludeData, String restoreSkipData,
             String restoreIncludeData) throws Exception {
+        assumeTrue(getDefaultSupportInfo().supportsGbakSkipIncludeData(),
+                "Test requires backup skip/include data support");
         setupSkipOrIncludeDataTest();
         // Fixed expectation that the parameters are expected to fulfill
         var expectedHasData = Stream.of("TAB_2_A", "TAB_2_B").map(ObjectReference::of).toList();

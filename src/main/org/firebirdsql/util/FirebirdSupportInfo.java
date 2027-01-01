@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2014-2026 Mark Rotteveel
+// SPDX-FileCopyrightText: Copyright 2014-2027 Mark Rotteveel
 // SPDX-License-Identifier: LGPL-2.1-or-later
 package org.firebirdsql.util;
 
@@ -579,6 +579,13 @@ public final class FirebirdSupportInfo {
      */
     public boolean supportsStatementUnprepare() {
         return isVersionEqualOrAbove(2, 5);
+    }
+
+    /**
+     * @return {@code true} when this Firebird version supports gbak skip_data/include_data options
+     */
+    public boolean supportsGbakSkipIncludeData() {
+        return isVersionEqualOrAbove(4);
     }
 
     /**
