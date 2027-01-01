@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2021-2026 Mark Rotteveel
+// SPDX-FileCopyrightText: Copyright 2021-2027 Mark Rotteveel
 // SPDX-License-Identifier: LGPL-2.1-or-later
 package org.firebirdsql.management;
 
@@ -134,8 +134,10 @@ class FBServiceManagerTest {
                 final boolean supportsNativeModernUrls = supportsNativeModernUrls();
                 if (supportsNativeModernUrls) {
                     urlFormats.add("inet://%1$s:%2$d/%3$s");
-                    urlFormats.add("inet://%1$s:%2$d/");
-                    urlFormats.add("inet://%1$s:%2$d");
+                    if (supportsNamelessServiceManager) {
+                        urlFormats.add("inet://%1$s:%2$d/");
+                        urlFormats.add("inet://%1$s:%2$d");
+                    }
                 }
                 // Not testing inet4/inet6
                 if (supportInfo.isWindows() && isWindowsSystem()) {
