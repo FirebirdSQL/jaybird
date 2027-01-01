@@ -32,6 +32,8 @@ jobs:
             testProfile: 21
     runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.canFail }}
+    env:
+      RUN_NATIVE: ${{ matrix.buildProfile == '25' && matrix.testProfile == '25' && matrix.firebird != '6-snapshot' }}
     services:
       firebird:
         image: firebirdsql/firebird:${{ matrix.firebird }}
@@ -70,13 +72,12 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
       - name: Build and test with Gradle (PURE_JAVA)
         run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=PURE_JAVA -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Dtest.db.mapped=/home/runner/docker-volumes/firebird-data -Ptest.event.available=true
+      - name: Uninstall Ubuntu Firebird 4.0 client library
+        if: ${{ env.RUN_NATIVE }}
+        run: sudo apt remove firebird4.0-common
       - name: Test with Gradle (NATIVE)
-        if: ${{ matrix.buildProfile == '25' && matrix.testProfile == '25' && matrix.firebird != '6-snapshot' }}
-        run: |
-          # Ensure we use the fbclient library from the classpath
-          sudo apt remove firebird4.0-common
-          # Run native tests
-          ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=NATIVE -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Dtest.db.mapped=/home/runner/docker-volumes/tmp/firebird-data -Ptest.event.available=true
+        if: ${{ env.RUN_NATIVE }}
+        run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=NATIVE -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Dtest.db.mapped=/home/runner/docker-volumes/tmp/firebird-data -Ptest.event.available=true
       - name: Store Report Artifact
         uses: actions/upload-artifact@v7
         if: always()
