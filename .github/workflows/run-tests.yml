@@ -69,7 +69,10 @@ jobs:
         run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=PURE_JAVA -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Dtest.db.mapped=/home/runner/docker-volumes/firebird-data -Ptest.event.available=true
       - name: Test with Gradle (NATIVE)
         if: ${{ matrix.buildProfile == '25' && matrix.testProfile == '25' && matrix.firebird != '6-snapshot' }}
-        run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=NATIVE -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Dtest.db.mapped=/home/runner/docker-volumes/tmp/firebird-data -Ptest.event.available=true
+        run: |
+          # Ensure we use the fbclient library from the classpath
+          sudo apt remove firebird4.0-common
+          ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=NATIVE -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Dtest.db.mapped=/home/runner/docker-volumes/tmp/firebird-data -Ptest.event.available=true
       - name: Store Report Artifact
         uses: actions/upload-artifact@v7
         if: always()
