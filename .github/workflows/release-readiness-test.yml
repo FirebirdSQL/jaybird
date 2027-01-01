@@ -1,0 +1,80 @@
+# SPDX-FileCopyrightText: Copyright 2022-2027 Mark Rotteveel
+# SPDX-License-Identifier: LGPL-2.1-or-later
+
+# NOTE: This is a copy of run-tests.yml, with different matrix combinations.
+# This primarily for running release readiness tests.
+name: release-readiness-tests
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        buildProfile: [ 17 ]
+        testProfile: [ 17, 21, 25, 27 ]
+        firebird: [ '5.0.5' ]
+        runner: [ 'ubuntu-latest' ]
+        canFail: [ false ]
+        include:
+          - testProfile: 17
+            firebird: '3.0.15'
+          - testProfile: 17
+            firebird: '4.0.8'
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.canFail }}
+    services:
+      firebird:
+        image: firebirdsql/firebird:${{ matrix.firebird }}
+        env:
+          FIREBIRD_ROOT_PASSWORD: masterkey
+          FIREBIRD_USE_LEGACY_AUTH: true
+          FIREBIRD_CONF_AuthServer: Srp256,Srp,Legacy_Auth,Srp224,Srp384,Srp512
+          FIREBIRD_CONF_UserManager: Srp,Legacy_UserManager
+          FIREBIRD_CONF_WireCrypt: Enabled
+          FIREBIRD_CONF_TcpRemoteBufferSize: 32767
+          FIREBIRD_CONF_RemoteAuxPort: 3051
+          FIREBIRD_CONF_DatabaseAccess: Restrict /var/lib/firebird/data
+          FIREBIRD_CONF_ExternalFileAccess: Restrict /var/lib/firebird/data
+        volumes:
+          - /home/runner/docker-volumes/firebird-data:/var/lib/firebird/data
+        ports:
+          - 3050:3050
+          - 3051:3051
+        credentials:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Java ${{ matrix.buildProfile }} (build) and ${{ matrix.testProfile }} (test)
+        uses: actions/setup-java@v6
+        with:
+          # NOTE: buildProfile last, so that it is also the version used to run Gradle (not required, but nice to have)
+          java-version: |
+            ${{ matrix.testProfile }}
+            ${{ matrix.buildProfile }}
+          distribution: 'temurin'
+          cache-jdk: true
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+      - name: Build and test with Gradle (PURE_JAVA)
+        run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=PURE_JAVA -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Dtest.db.mapped=/home/runner/docker-volumes/firebird-data -Ptest.event.available=true
+      - name: Test with Gradle (NATIVE)
+        if: ${{ matrix.buildProfile == '25' && matrix.testProfile == '25' && matrix.firebird != '6-snapshot' }}
+        run: |
+          # Ensure we use the fbclient library from the classpath
+          sudo apt remove firebird4.0-common
+          # Run native tests
+          ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.gds_type=NATIVE -Ptest.dbondocker=true -Ptest.db.dir=/var/lib/firebird/data -Dtest.db.mapped=/home/runner/docker-volumes/tmp/firebird-data -Ptest.event.available=true
+      - name: Store Report Artifact
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report-artifacts-${{ matrix.buildProfile }}-${{ matrix.testProfile }}-${{ matrix.firebird }}
+          path: build/reports
+          compression-level: 9
+          retention-days: 7
