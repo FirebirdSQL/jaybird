@@ -1,0 +1,74 @@
+# NOTE: This is a copy of run-tests.yml, with different matrix combinations.
+# This primarily for testing release readiness.
+name: release-readiness-test
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        buildProfile: [ 17 ]
+        testProfile: [ 17, 21, 25, 27 ]
+        firebird: [ '5.0.5' ]
+        canFail: [ false ]
+        include:
+          - buildProfile: 17
+            testProfile: 17
+            firebird: '3.0.15'
+            canFail: false
+          - buildProfile: 17
+            testProfile: 17
+            firebird: '4.0.8'
+            canFail: false
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.canFail }}
+    env:
+      DB_DIR: /var/lib/firebird/data
+    services:
+      firebird:
+        image: firebirdsql/firebird:${{ matrix.firebird }}
+        env:
+          FIREBIRD_ROOT_PASSWORD: masterkey
+          FIREBIRD_USE_LEGACY_AUTH: true
+          FIREBIRD_CONF_AuthServer: Srp256,Srp,Legacy_Auth,Srp224,Srp384,Srp512
+          FIREBIRD_CONF_UserManager: Srp,Legacy_UserManager
+          FIREBIRD_CONF_WireCrypt: Enabled
+          FIREBIRD_CONF_TcpRemoteBufferSize: 32767
+          FIREBIRD_CONF_RemoteAuxPort: 3051
+          FIREBIRD_CONF_DatabaseAccess: Restrict /var/lib/firebird/data
+          FIREBIRD_CONF_ExternalFileAccess: Restrict /var/lib/firebird/data
+        volumes:
+          - /home/runner/docker-volumes/firebird-data:/var/lib/firebird/data
+        ports:
+          - 3050:3050
+          - 3051:3051
+        credentials:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Java ${{ matrix.buildProfile }} (build) and ${{ matrix.testProfile }} (test)
+        uses: actions/setup-java@v6
+        with:
+          java-version: |
+            ${{ matrix.buildProfile }}
+            ${{ matrix.testProfile }}
+          distribution: 'temurin'
+          cache-jdk: true
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/Branch_6_0' }}
+      - name: Build with Gradle
+        run: ./gradlew test -PbuildProfile=${{ matrix.buildProfile }} -PtestProfile=${{ matrix.testProfile }} -Ptest.dbondocker=true -Ptest.db.dir=${{ env.DB_DIR }}
+      - name: Store Report Artifact
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report-artifacts-${{ matrix.buildProfile }}-${{ matrix.testProfile }}-${{ matrix.firebird }}
+          path: build/reports
+          compression-level: 9
+          retention-days: 7
