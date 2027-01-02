@@ -6,7 +6,7 @@ jakarta-servlet = "5.0.0"
 bouncy-castle = "1.86"
 jspecify = "1.0.1"
 asciidoctor-jvm = "4.0.5"
-javaagent-gradle-plugin = "0.12.2"
+javaagent-gradle-plugin = "0.13.1"
 fb-asciidoc-ext = "1.1"
 
 [libraries]
