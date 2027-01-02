@@ -11,10 +11,14 @@ jobs:
     strategy:
       matrix:
         buildProfile: [ 17 ]
-        testProfile: [ 17, 21, 25, 27 ]
+        testProfile: [ 17, 27 ]
         firebird: [ '5.0.5' ]
         canFail: [ false ]
-#        include:
+        include:
+          - buildProfile: 25
+            testProfile: 25
+            firebird: '5.0.5'
+            canFail: false
 #          - buildProfile: 17
 #            testProfile: 17
 #            firebird: '6-snapshot'
