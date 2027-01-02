@@ -22,7 +22,8 @@ specified by JDBC 4.3 ( `java.time.OffsetDateTime` and `java.time.OffsetTime`).
 However, Firebird 4 supports storing both offset as named time zones.
 
 With the changes required for jdp-2020-06, we now decode to and encode from 
-`ZonedDateTime` internally, so it makes to expose this in the driver as well.
+`ZonedDateTime` internally, so it makes sense to expose this in the driver as
+well.
 
 ## Decision
 
