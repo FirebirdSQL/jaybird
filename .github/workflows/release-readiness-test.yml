@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
 # NOTE: This is a copy of run-tests.yml, with different matrix combinations.
-# This primarily for running release readiness tests.
-name: release-readiness-tests
+# This primarily for testing release readiness
+name: release-readiness-test
 on: workflow_dispatch
 
 permissions:
