@@ -1,5 +1,5 @@
 # NOTE: This is a copy of run-tests.yml, with different matrix combinations.
-# This primarily for testing release readiness.
+# This is primarily for testing release readiness.
 name: release-readiness-test
 on: workflow_dispatch
 

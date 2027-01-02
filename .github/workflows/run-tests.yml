@@ -1,3 +1,5 @@
+# When making changes here, check if they also need to be made in release-readiness-test.yml
+
 name: run-tests
 on: [push,pull_request]
 
