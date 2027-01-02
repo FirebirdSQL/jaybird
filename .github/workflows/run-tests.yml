@@ -1,3 +1,5 @@
+# When making changes here, check if they also need to be made in release-readiness-test.yml
+
 name: run-tests
 on: [push,pull_request]
 
@@ -8,22 +10,19 @@ jobs:
   build:
     strategy:
       matrix:
-        buildProfile: [ 8, 11 ]
-        testProfile: [ 8, 11, 17 ]
+        buildProfile: [ 11 ]
+        testProfile: [ 11, 17 ]
         firebird: [ '5.0.5' ]
         canFail: [ false ]
-#        include:
+        include:
+          - buildProfile: 8
+            testProfile: 8
+            firebird: '5.0.5'
+            canFail: false
 #          - buildProfile: 11
 #            testProfile: 11
 #            firebird: '6-snapshot'
 #            canFail: true
-        exclude:
-          - buildProfile: 8
-            testProfile: 11
-          - buildProfile: 8
-            testProfile: 17
-          - buildProfile: 11
-            testProfile: 8
     runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.canFail }}
     services:
