@@ -31,7 +31,7 @@ plugins {
     id 'maven-publish'
     id 'signing'
     id 'org.asciidoctor.jvm.convert' version '4.0.5'
-    id 'com.ryandens.javaagent-test' version '0.12.2'
+    id 'com.ryandens.javaagent-test' version '0.13.1'
 }
 
 defaultTasks 'clean', 'check'
